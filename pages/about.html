@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Über mich - Patrick</title>
+    <title>Patrick Eder – Produktkonfiguration und Softwareentwicklung</title>
     <style>
         /* ====================================================================
                                ÜBER MICH - MINIMALISTISCHES DESIGN
@@ -541,47 +541,9 @@
                 padding: 25px 20px;
             }
 
-            /* Mobile Timeline */
-            .timeline {
-                padding-left: 40px;
-            }
+        }
 
-            .timeline::before {
-                left: 15px;
-            }
-
-            .timeline-item::before {
-                left: -47px;
-                top: 8px;
-                width: 6px;
-                height: 6px;
-            }
-
-            .timeline-item {
-                flex-direction: column;
-                margin: 30px 0;
-            }
-
-            .timeline-date {
-                flex: none;
-                margin: 0 0 15px 0;
-                font-size: 0.75rem;
-                padding: 6px 0;
-            }
-
-            .timeline-content {
-                width: 100%;
-                padding: 20px;
-            }
-
-            .timeline-title {
-                font-size: 1.1rem;
-            }
-
-            .timeline-details li {
-                font-size: 0.8rem;
-            }
-
+        @media (max-width: 768px) {
             /* Mobile Skills */
             .skills-grid {
                 grid-template-columns: 1fr;
@@ -623,6 +585,49 @@
                 transform: translateY(0);
             }
         }
+    
+        .hero-section { margin-bottom: 48px; }
+        .profile-intro, .experience-text {
+            font-size: 1rem;
+            line-height: 1.65;
+            color: #c3ceda;
+        }
+        .profile-intro { max-width: 700px; margin: 22px auto 0; }
+        .experience-section { margin: 48px 0 70px; }
+        .experience-section .section-title { margin-bottom: 24px; }
+        .timeline { max-width: 1000px; padding-block: 0; }
+        .timeline-item { margin-block: 28px; }
+        .timeline-content, .content-card, .personal-card { min-width: 0; overflow-wrap: anywhere; }
+        .timeline-content details { margin-top: 15px; border-top: 1px solid var(--border-subtle); }
+        .timeline-content summary, .project-link {
+            color: var(--neon-cyan);
+            font-size: .96rem;
+            font-weight: 500;
+            line-height: 1.55;
+            cursor: pointer;
+        }
+        .timeline-content summary { padding-top: 14px; }
+        .timeline-content details p { margin-top: 10px; }
+        .project-link { display: inline-block; margin-top: 18px; text-underline-offset: 4px; }
+        summary:focus-visible, a:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 4px; }
+
+        @media (max-width: 768px) {
+            .timeline { padding-left: 22px; }
+            .timeline::before { left: 3px; }
+            .timeline-item { flex-direction: column; }
+            .timeline-item::before { left: -21px; width: 6px; height: 6px; top: 10px; }
+            .timeline-date { flex: none; margin: 0 0 8px; }
+            .timeline-content { width: 100%; padding: 18px; }
+            .content-grid, .personal-grid { grid-template-columns: minmax(0, 1fr); }
+            .nav-menu { padding: 14px 6px; gap: 8px 12px; }
+            .nav-item { padding: 4px 0; font-size: clamp(9px, 2.6vw, 12px); }
+            .main-content { margin-top: 72px; padding: 30px 16px; }
+            .hero-subtitle { font-size: 1rem; line-height: 1.6; }
+            .language-item { flex-wrap: wrap; gap: 8px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .fade-in { animation: none; opacity: 1; transform: none; }
+        }
     </style>
 </head>
 <body>
@@ -636,7 +641,7 @@
         <div class="header-line"></div>
         <nav class="nav-menu">
             <a href="../index.html" class="nav-item">Portal</a>
-            <a href="#" class="nav-item active">Über mich</a>
+            <a href="about.html" aria-current="page" class="nav-item active">Über mich</a>
             <a href="play/projekte/projekte.html" class="nav-item">Projekte</a>
             <a href="../pages/impressum.html" class="nav-item">Impressum</a>
             <a href="contact.html" class="nav-item">Kontakt</a>
@@ -653,23 +658,63 @@
         <!-- Hero Section -->
         <section class="hero-section fade-in">
             <h1 class="hero-title">Patrick Eder</h1>
-            <p class="hero-subtitle">Developer & Security Enthusiast</p>
+            <p class="hero-subtitle">Stammdatenentwickler · Softwareentwicklung und Automatisierung</p>
+            <p class="profile-intro">Mich interessiert, was zwischen einer Eingabe am Bildschirm und der Fertigung passiert. Ich programmiere die Regeln, die aus Maßen und Ausstattungswünschen eine technisch mögliche Variante mit dem passenden Preis machen.</p>
         </section>
 
         <!-- Professional Experience Section -->
         <section class="experience-section">
-            <h2 class="section-title fade-in">Berufserfahrung</h2>
+            <h2 class="section-title fade-in">Berufserfahrung und Projekte</h2>
             <div class="timeline">
-                <div class="timeline-item fade-in fade-in-delay-1">
-                    <div class="timeline-date">07/2020 - 08/2020</div>
+                <div class="timeline-item fade-in">
+                    <div class="timeline-date">Seit Jänner 2026</div>
                     <div class="timeline-content">
-                        <h3 class="timeline-title">🏢 WAG Wohnungsanlagen, Linz</h3>
-                        <p class="timeline-role">Business Administration Intern</p>
-                        <ul class="timeline-details">
-                            <li>Kundendatenmanagement im Hausverwaltungsprogramm</li>
-                            <li>Arbeit mit .Net-Framework und Domizil+ Software</li>
-                            <li>Kundenkontakt und professionelle Kundenbetreuung</li>
-                        </ul>
+                        <h3 class="timeline-title">Stammdatenentwickler für Produktkonfiguration</h3>
+                        <p class="timeline-role">moveIT ISS+ · Desktop und Web · abas ERP</p>
+                        <p class="experience-text">Ich entwickle in einem Produktionsbetrieb die Regeln, nach denen sich Produkte konfigurieren und kalkulieren lassen. In die Software, die Makrosprache und die technischen Berechnungen habe ich mich von Anfang an eigenständig eingearbeitet.</p>
+                        <details>
+                            <summary>Was passiert, wenn sich ein Maß ändert?</summary>
+                            <p class="experience-text">Ein Beschlag kann für eine bestimmte Ausführung zulässig sein und bei einem größeren Maß ausscheiden. Meine Makros prüfen das Zusammenspiel von Abmessungen, Material, Bauteilstärke, Brand- und Schallschutz. Sie steuern, welche Eingabefelder und Optionen verfügbar sind und ob eine frühere Auswahl noch gültig ist.</p>
+                        </details>
+                        <details>
+                            <summary>Wie verhindere ich doppelte Zuschläge?</summary>
+                            <p class="experience-text">Für drei Produktgruppen übersetze ich Preislisten und Preisänderungen in Preismatrizen und Makros. Dieselbe Ausstattung kann bei einem Modell im Grundpreis enthalten sein und bei einem anderen extra kosten. Ich prüfe diese Fälle mit unterschiedlichen Varianten und teste die Preise direkt an den Grenzen der Maßbereiche.</p>
+                        </details>
+                        <details>
+                            <summary>Wie prüfe ich ältere Konfigurationen?</summary>
+                            <p class="experience-text">Gespeicherte Positionen können noch Parameter aus früheren Eingabemasken enthalten. Ich verfolge die Werte durch die Auswahlregeln und die Berechnung, korrigiere ihre Zuordnung und vergleiche das Ergebnis mit einer neu erfassten Position. Dabei prüfe ich auch die Produkttexte und die Datenübergabe an abas ERP.</p>
+                        </details>
+                    </div>
+                </div>
+
+                <div class="timeline-item fade-in">
+                    <div class="timeline-date">Seit August 2026</div>
+                    <div class="timeline-content">
+                        <h3 class="timeline-title">Webanwendung für die Fertigungsplanung</h3>
+                        <p class="timeline-role">Berufliches Projekt · NCAD-Anbindung in Entwicklung</p>
+                        <p class="experience-text">Ich habe Maß- und Materialberechnungen aus Excel in eine Webanwendung übertragen. Aktuell erweitern wir sie, damit aus Konstruktionsdaten automatisch Stücklisten für die Fertigung entstehen.</p>
+                        <details>
+                            <summary>Wie wird aus einer Konstruktion eine Stückliste?</summary>
+                            <p class="experience-text">Bei einer Verglasung beeinflussen Glasstärke, Überstände und Seitenteile die benötigten Bauteile. Ich bilde diese Abhängigkeiten für die verschiedenen Bauformen ab und berechne Maße und Mengen für jede Position. Dabei muss die Anwendung auch mit Bauteilen umgehen, die nur bei bestimmten Varianten vorkommen.</p>
+                        </details>
+                        <details>
+                            <summary>Wie gleiche ich CAD-Import und manuelle Eingabe ab?</summary>
+                            <p class="experience-text">Ich arbeite an der Übernahme von Einzelwerten und unterschiedlich langen Bauteillisten aus NCAD über Microsoft Access. Beim erneuten Speichern soll genau die betroffene Auftragsposition aktualisiert werden. Für Testaufträge vergleiche ich Maße, Material und Stückzahlen mit der manuellen Eingabe und grenze Abweichungen beim Export, bei der Zuordnung oder in der Berechnung ein.</p>
+                        </details>
+                    </div>
+                </div>
+
+                <div class="timeline-item fade-in">
+                    <div class="timeline-date">01/2024 – 02/2025</div>
+                    <div class="timeline-content">
+                        <h3 class="timeline-title">AURORA · Automatisierte Wirkungsmessung</h3>
+                        <p class="timeline-role">Diplomarbeit für PATHfindr gGmbH, Wien</p>
+                        <p class="experience-text">Für die Bildungs- und Berufsberatung haben wir Beratungsinteraktionen aus Discord und Instagram in einer gemeinsamen Auswertung zusammengeführt. Ich leitete das Projekt, entwickelte den Bot in Python und übernahm das Design.</p>
+                        <details>
+                            <summary>Wie werden aus einzelnen Interaktionen auswertbare Gespräche?</summary>
+                            <p class="experience-text">Mit einem mehrstufigen Session-Tracking ordnete ich zusammengehörige Interaktionen einem Beratungsgespräch zu. Für die Erfassung nutzten wir unter anderem die Discord API und Selenium. Die Daten beider Plattformen wurden einheitlich strukturiert, kategorisiert und über die Google Sheets API für Berichte und Visualisierungen bereitgestellt. Für die Autorisierung kam OAuth 2.0 zum Einsatz.</p>
+                        </details>
+                        <a class="project-link" href="play/projekte/aurora.html">Zum AURORA-Projekt →</a>
                     </div>
                 </div>
 
@@ -677,7 +722,7 @@
                     <div class="timeline-date">07/2023 - 08/2023</div>
                     <div class="timeline-content">
                         <h3 class="timeline-title">🔌 Ploier + Hörmann, Traun</h3>
-                        <p class="timeline-role">IT & Network Infrastructure Intern</p>
+                        <p class="timeline-role">Praktikum in der Netzwerktechnik</p>
                         <ul class="timeline-details">
                             <li>Glasfaseranschlüsse und Netzwerk-Installation</li>
                             <li>Datenerfassung und EDV-Routinearbeiten</li>
@@ -686,17 +731,15 @@
                     </div>
                 </div>
 
-                <div class="timeline-item fade-in fade-in-delay-3">
-                    <div class="timeline-date">01/2024 - 02/2025</div>
+                <div class="timeline-item fade-in fade-in-delay-1">
+                    <div class="timeline-date">07/2020 - 08/2020</div>
                     <div class="timeline-content">
-                        <h3 class="timeline-title">🤖 PATHfindr gGmbH, Wien</h3>
-                        <p class="timeline-role">Lead Developer & Technical Project Manager</p>
+                        <h3 class="timeline-title">🏢 WAG Wohnungsanlagen, Linz</h3>
+                        <p class="timeline-role">Praktikum in der Hausverwaltung</p>
                         <ul class="timeline-details">
-                            <li>Leitung und technische Umsetzung eines Discord-Chatbots zur automatisierten Wirkungsmessung</li>
-                            <li>Entwicklung modularer, skalierbarer Systeme mit Python, Discord API und Google Sheets</li>
-                            <li>Implementierung mehrstufigen Session-Trackings für komplexe Beratungsanalyse</li>
-                            <li>Instagram-Bot für plattformübergreifende Interaktionsanalyse</li>
-                            <li>Logo-Design und animierte Erklärvideos für Nutzerschulungen</li>
+                            <li>Kundendatenmanagement im Hausverwaltungsprogramm</li>
+                            <li>Arbeit mit .Net-Framework und Domizil+ Software</li>
+                            <li>Kundenkontakt und professionelle Kundenbetreuung</li>
                         </ul>
                     </div>
                 </div>
@@ -708,6 +751,16 @@
 
     <!-- Content Grid -->
     <div class="content-grid">
+        <div class="content-card fade-in">
+            <span class="card-icon" aria-hidden="true">🧩</span>
+            <h3 class="card-title">ERP-Entwicklung</h3>
+            <p class="card-text">In einem privaten Projekt entwickle ich ein ERP-System. Ich verknüpfe Produkt- und Kundendaten mit Angeboten und Aufträgen. Besonders interessiert mich, wie sich dieselben Stammdaten in verschiedenen Arbeitsschritten nutzen lassen.</p>
+        </div>
+        <div class="content-card fade-in">
+            <span class="card-icon" aria-hidden="true">🔍</span>
+            <h3 class="card-title">Testen und Fehleranalyse</h3>
+            <p class="card-text">Ich prüfe Grenzwerte, Sonderfälle und Kombinationen von Optionen. Wenn zwei Berechnungen abweichen, vergleiche ich zuerst die Eingaben und anschließend die Zwischenergebnisse, bis ich die Ursache eingrenzen kann.</p>
+        </div>
 
         <!-- Softwareentwicklung & API Integration -->
         <div class="content-card fade-in fade-in-delay-1">
@@ -736,7 +789,7 @@
             <span class="card-icon">💼</span>
             <h3 class="card-title">Kaufmännische Kompetenzen</h3>
             <p class="card-text">
-                HAK-Abschluss (BWL/UR): Rechnungswesen, Kostenrechnung, Personalverrechnung (AT), 
+                Matura 2025 an der HAK Rohrbach, Digital Business mit Schwerpunkt Technik und E-Business. Meine kaufmännischen Grundlagen umfassen Rechnungswesen, Kostenrechnung, Personalverrechnung (AT), 
                 Unternehmens- & Wirtschaftsrecht sowie DSGVO-konforme Datenverarbeitung und 
                 workflowgestützte Geschäftsprozesse.
             </p>
@@ -747,7 +800,7 @@
             <span class="card-icon">🌐</span>
             <h3 class="card-title">Full-Stack & Webentwicklung</h3>
             <p class="card-text">
-                C#/.NET (XAML), Python und moderne Webentwicklung (HTML5, CSS3, JavaScript). 
+                C#/.NET (XAML), Python, TypeScript und moderne Webentwicklung (HTML5, CSS3, JavaScript). 
                 Erfahrung in Erstellung interaktiver Tools, dynamischer Webfeatures sowie 
                 3D-Visualisierung mit Three.js, Unity und Blender.
             </p>
@@ -815,6 +868,8 @@
                     <h3 class="card-title">Soft Skills & Zusatzqualifikationen</h3>
                     <div class="soft-skills">
                         <span class="skill-tag">Analytisches Denken</span>
+                        <span class="skill-tag">Systematisches Testen</span>
+                        <span class="skill-tag">Eigenständige Einarbeitung</span>
                         <span class="skill-tag">Verantwortungsbewusstsein</span>
                         <span class="skill-tag">Teamfähigkeit</span>
                         <span class="skill-tag">Technische Neugier</span>
@@ -879,7 +934,7 @@
         // Smooth scroll for navigation
         document.querySelectorAll('.nav-item').forEach(item => {
             item.addEventListener('click', (e) => {
-                if (item.getAttribute('href').startsWith('#')) {
+                if (item.hash) {
                     e.preventDefault();
                     const target = document.querySelector(item.getAttribute('href'));
                     if (target) {
