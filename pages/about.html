@@ -643,7 +643,25 @@
         .sample label { font-size:.9rem; color:#d5e0e9; min-width:0; overflow-wrap:anywhere; }
         .sample select { display:block; width:100%; min-height:44px; margin-top:7px; color:white; background:#0a1321; border:1px solid #496375; border-radius:7px; font:inherit; padding:8px; }
         .sample select:focus-visible { outline:2px solid var(--neon-cyan); }
-        #rows { list-style:none; color:var(--neon-cyan); font: 1rem/1.65 monospace; }
+        .case-note {margin-top:16px; border-left:2px solid #2899a8; padding-left:15px;}
+        .case-note strong {display:block;color:#f5fbff;margin-bottom:5px}
+        .layers {list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:24px 0 34px}
+        .layers li {border-top:1px solid #31515b; padding:16px 8px 0 0}
+        .sample p {font-size:1rem; line-height:1.6;color:#c3ceda}
+        .sample h3 {margin-bottom:8px;line-height:1.4;color:#eef8fc}
+        .trace {border-top:1px solid #31515b;padding-top:24px}
+        .trace h3 {font-size:1.32rem}
+        .metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;color:#c3ceda;font-size:.88rem}
+        .metrics div {background:#0b1522;border:1px solid #294659;border-radius:10px;padding:12px 3px}
+        .metrics b {display:block;font-size:1.6rem;color:#71f3ff}
+        #cuts {margin:20px auto;display:grid;gap:6px}
+        #cuts div {display:flex;align-items:center;gap:6px;color:#c3ceda;font-size:.86rem}
+        #cuts span {flex:1;padding:8px 0;border-radius:5px;text-align:center;background:#114651;color:#aeffff}
+        #cuts [data-part="20"] {background:#302956;color:#e3ddff}
+        #cuts [data-part="frei"] {background:transparent;color:#becad8;outline:1px dashed #516074;outline-offset:-1px}
+        #math {font: .97rem/1.65 monospace;color:#85f3fc}
+        @media(max-width:720px){.layers{grid-template-columns:1fr}.metrics{font-size:.77rem}#cuts div{font-size:.75rem}}
+        @media(max-width:380px){#cuts div{font-size:.69rem;gap:3px}}
         #reason { margin-top:8px; color:#d9e3eb; line-height:1.55; }
         @media(max-width:850px) { .sample-inputs {grid-template-columns:repeat(2,minmax(0,1fr));} }
         @media(max-width:420px) { .sample-inputs {grid-template-columns:1fr;} .personal-card,.content-card {padding:20px;} }
@@ -678,8 +696,8 @@
         <section class="hero-section fade-in">
             <h1 class="hero-title">Patrick Eder</h1>
             <p class="hero-subtitle">Stammdatenentwicklung · Produktkonfiguration · Fertigungsplanung</p>
-            <p class="profile-intro">Wenn sich ein Maß ändert, kann ein Beschlag entfallen, ein neuer Preis gelten und eine andere Stückliste entstehen. Ich entwickle die Regeln für diese Abhängigkeiten und prüfe, ob die Daten von der Konfiguration bis zur Fertigung zusammenpassen.</p>
-            <nav class="jump" aria-label="Abschnitte"><a href="#praxis">Projekte</a><a href="#beispiel">Stücklisten-Demo</a><a href="#kenntnisse">Kompetenzen</a></nav>
+            <p class="profile-intro">Ich entwickle Konfigurationsmakros für drei Produktgruppen und eine Webanwendung zur Fertigungsplanung. Dafür übersetze ich technische Freigaben, Preisstaffeln und Excel-Formeln in prüfbare Regeln. Besonders wichtig ist mir, dass sich jede Stücklistenmenge bis zur ursprünglichen Auftragsposition zurückverfolgen lässt.</p>
+            <nav class="jump" aria-label="Abschnitte"><a href="#praxis">Projekte</a><a href="#beispiel">Berechnungsmodell</a><a href="#kenntnisse">Kompetenzen</a></nav>
         </section>
 
         <!-- Professional Experience Section -->
@@ -691,10 +709,11 @@
                     <div class="timeline-content">
                         <h3 class="timeline-title">Stammdatenentwickler für Produktkonfiguration</h3>
                         <p class="timeline-role">moveIT ISS+ · Desktop und Web · abas ERP</p>
-                        <p class="experience-text">In einem Produktionsbetrieb entwickle ich die Konfigurations- und Preismakros für drei Produktgruppen. Ich verknüpfe Maßgrenzen, Materialeigenschaften und technische Freigaben mit der Auswahl in den Desktop- und Webmasken. In die Software, die Makrosprache und die technischen Berechnungen habe ich mich von Anfang an eigenständig eingearbeitet.</p>
+                        <p class="experience-text">In moveIT ISS+ programmiere ich die Abhängigkeiten zwischen Eingabemasken, technischen Parametern, Preismatrizen und Produkttexten. Das Parametersystem, die Makrosprache und die Berechnungsverfahren habe ich mir eigenständig erarbeitet.</p>
+                        <p class="experience-text case-note"><strong>Ein typischer Konflikt</strong>Ein Modellwechsel kann eine zuvor gewählte Ausstattung zum Standard machen. Die Komponente bleibt in der Konfiguration, ihr separater Zuschlag muss entfallen. Ich prüfe deshalb die technische Zulässigkeit, den Positionstext und die Preisbildung getrennt.</p>
                         <details>
                             <summary>Variantenprüfung und abhängige Wertebereiche</summary>
-                            <p class="experience-text">Ein Beschlag kann für eine bestimmte Ausführung zulässig sein und bei einem größeren Maß ausscheiden. Meine Makros prüfen das Zusammenspiel von Abmessungen, Material, Bauteilstärke, Brand- und Schallschutz. Sie steuern, welche Eingabefelder und Optionen verfügbar sind und ob eine frühere Auswahl noch gültig ist.</p>
+                            <p class="experience-text">Bei kombinierten Brand- und Schallschutzanforderungen muss eine Variante beide Freigaben erfüllen. Ich grenze den zulässigen Wertebereich zusätzlich über Material, Stärke, Maße und Beschlagskombination ein. Ändert sich einer dieser Parameter, prüfe ich auch bereits gespeicherte Werte. Ein ausgeblendetes Eingabefeld kann sonst weiterhin einen Wert an die nachgelagerte Berechnung liefern.</p>
                         </details>
                         <details>
                             <summary>Preisfindung und Ausschluss doppelter Zuschläge</summary>
@@ -712,14 +731,15 @@
                     <div class="timeline-content">
                         <h3 class="timeline-title">Webanwendung für die Fertigungsplanung</h3>
                         <p class="timeline-role">Berufliches Projekt · NCAD-Anbindung in Entwicklung</p>
-                        <p class="experience-text">Für vier Modellreihen habe ich Maß- und Materialberechnungen aus Excel in eine Webanwendung übertragen. Sie erzeugt getrennte Listen für Zuschnitt, Massivholz und Furniere. Aktuell erweitern wir sie, damit aus Konstruktionsdaten automatisch Stücklisten für die Fertigung entstehen.</p>
+                        <p class="experience-text">Ich habe die Berechnungen aus vier Excel-Modellreihen in eigenständige TypeScript-Module übertragen. Die React-Oberfläche erfasst Positionen und Fertigungsregeln. Der Rechenkern erzeugt daraus die Listen für Zuschnitt, Massivholz und Furniere.</p>
+                        <p class="experience-text case-note"><strong>Warum die Reihenfolge zählt</strong>Ein Rohzuschnitt kann mehrere Bauteile liefern. Deshalb berechne ich den Bedarf zuerst pro Position und fasse erst danach kompatible Ergebniszeilen zusammen. Werden die Eingabemengen vorab addiert, kann trotz korrekter Stückzahl Material fehlen.</p>
                         <details>
-                            <summary>Bauteilauflösung und Mengenermittlung</summary>
-                            <p class="experience-text">Bei einer Verglasung beeinflussen Glasstärke, Überstände und Seitenteile die benötigten Bauteile. Ich bilde diese Abhängigkeiten für die verschiedenen Bauformen ab und berechne Maße und Mengen für jede Position. Dabei muss die Anwendung auch mit Bauteilen umgehen, die nur bei bestimmten Varianten vorkommen.</p>
+                            <summary>Modellvererbung und Wechsel der Zuschnittvariante</summary>
+                            <p class="experience-text">Die gewählte Zuschnittvariante gilt modellbezogen. Bei einem Wechsel prüfe ich alle betroffenen Positionen, einschließlich der letzten Position eines gemischten Auftrags. Maßgeblich ist, ob der Rohzuschnitt für die benötigten Bauteile und die vorgesehene Reserve ausreicht. Andere Modellreihen behalten ihre eigenen Einstellungen.</p>
                         </details>
                         <details>
-                            <summary>Positionszuordnung und Soll-Ist-Abgleich</summary>
-                            <p class="experience-text">Ich arbeite an der Übernahme von Einzelwerten und unterschiedlich langen Bauteillisten aus NCAD über Microsoft Access. Beim erneuten Speichern soll genau die betroffene Auftragsposition aktualisiert werden. Für Testaufträge vergleiche ich Maße, Material und Stückzahlen mit der manuellen Eingabe und grenze Abweichungen beim Export, bei der Zuordnung oder in der Berechnung ein.</p>
+                            <summary>NCAD und Access · Positionszuordnung in Entwicklung</summary>
+                            <p class="experience-text">Ein Datensatz pro Auftragsposition reicht für Maße und Kennzeichen. Glas, Beschläge und weitere Bauteile bilden dagegen Listen variabler Länge. Beim Import über Access müssen diese Zeilen derselben Position zugeordnet bleiben. Ändert sich die Konstruktion, dürfen entfallene Bauteile nicht im alten Stand zurückbleiben. Ich vergleiche deshalb für dieselbe Position CAD-Export, importierte Werte und manuell berechnete Stückliste.</p>
                         </details>
                     </div>
                 </div>
@@ -766,20 +786,36 @@
             </div>
         </section>
         <section id="beispiel" class="sample" aria-labelledby="sample-title">
-    <div class="spec-code">Fertigungsplanung / Vereinfachtes Beispiel mit fiktiven Daten</div>
-    <h2 id="sample-title">Wann werden zwei Bauteile zu einer Stücklistenzeile?</h2>
-    <p class="experience-text">Ein Element enthält zwei Leisten aus demselben Material. Leiste A ist 800 mm lang, naturbelassen und im Zuschnitt. Ändere Leiste B und beobachte, welche Mengen sich zusammenfassen lassen.</p>
-    <div class="sample-inputs">
-        <label>Länge B<select id="length-b"><option value="800">800 mm</option><option value="801">801 mm</option></select></label>
-        <label>Oberfläche B<select id="finish-b"><option>Natur</option><option>Lackiert</option></select></label>
-        <label>Fertigungsstufe B<select id="stage-b"><option>Zuschnitt</option><option>Endmaß</option></select></label>
-        <label>Elemente<select id="pieces"><option>1</option><option selected>3</option><option>10</option></select></label>
+    <div class="spec-code">Systemaufbau / Fertigungsplanung</div>
+    <h2 id="sample-title">Vom Auftragsmodell zur Stückliste</h2>
+    <ol class="layers">
+        <li><div class="spec-code">01 / React / TSX · JSON</div><h3>Auftragsmodell</h3><p>Die Eingabe enthält Positionen mit Modell, Material, Maßen und Menge. Beim Import ergänze ich fehlende Felder älterer Datenstände. Modellbezogene Einstellungen und gespeicherte Regelwerte bleiben Teil des Auftrags.</p></li>
+        <li><div class="spec-code">02 / TypeScript · vier Modellmodule</div><h3>Berechnung je Position</h3><p>Eine gemeinsame Berechnungsfunktion wählt für jede Position das passende Modellmodul. Die Module verwenden eigene Formeln und Standardwerte, liefern aber einheitlich typisierte Ergebniszeilen. So lassen sich verschiedene Modelle im selben Auftrag verarbeiten.</p></li>
+        <li><div class="spec-code">03 / Gruppierung · Mengensummen</div><h3>Stücklistenbildung</h3><p>Erst nach der Bauteilberechnung prüfe ich, welche Zeilen derselben Fertigungsstufe zusammenpassen. Gleiche Länge allein genügt nicht. Material, Querschnitt und Oberfläche müssen ebenfalls übereinstimmen. Bildschirm und Druck greifen auf dieselben gruppierten Daten zu.</p></li>
+        <li><div class="spec-code">04 / Python · Excel-Referenzen · Node.js</div><h3>Reproduzierbarkeit</h3><p>Mit Python gewinne ich Vergleichswerte aus den ursprünglichen Arbeitsmappen. Automatisierte Tests prüfen die TypeScript-Ergebnisse gegen diese Referenzen. Bei einem JSON-Rundlauf lade ich die ursprünglichen Positionen und Regeln erneut und vergleiche die daraus neu berechneten Listen.</p></li>
+    </ol>
+    <div class="trace">
+        <div class="spec-code">Rechenbeispiel / Fiktive Daten und Regeln</div>
+        <h3>Warum sechs Bauteile vier Rohlinge brauchen können</h3>
+        <p>Für zwei Positionen desselben Modells werden identische Bauteile benötigt. Jeder Rohling liefert zwei oder drei Teile. Sind die Lose getrennt zu fertigen, darf ein freier Platz aus Position 10 für Position 20 nicht genutzt werden.</p>
+        <div class="sample-inputs">
+            <label>Pos. 10 · Teile<select id="p10"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+            <label>Pos. 20 · Teile<select id="p20"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+            <label>Teile je Rohling<select id="yield-count"><option>2</option><option>3</option></select></label>
+            <label>Losbildung<select id="lots"><option value="split">Getrennt</option><option value="pool">Gemeinsam</option></select></label>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+            <div class="metrics">
+                <div>Bauteile<b id="demand">6</b></div>
+                <div>Rohlinge<b id="blanks">4</b></div>
+                <div>Freie Plätze<b id="unused">2</b></div>
+            </div>
+            <div id="cuts"></div>
+            <p id="math">Position 10 und 20 benötigen jeweils zwei Rohlinge.</p>
+            <p id="reason">Wer beide Mengen vor dem Aufrunden addiert, plant einen Rohling zu wenig ein.</p>
+        </div>
+        <noscript>Für die interaktive Berechnung ist JavaScript erforderlich.</noscript>
     </div>
-    <div aria-live="polite" aria-atomic="true">
-        <ul id="rows"><li>6 × 800 mm · Natur · Zuschnitt</li></ul>
-        <p id="reason">Alle Merkmale stimmen überein. Beide Leisten werden in einer Zeile gezählt.</p>
-    </div>
-    <noscript>Zum Ändern der Beispieldaten bitte JavaScript aktivieren.</noscript>
 </section>
         <!-- Skills Section -->
 <section class="skills-section" id="kenntnisse">
@@ -885,69 +921,48 @@
     </main>
 
     <script>
-        function summarizeParts(length, finish, stage, count) {
-            const base = [800, 'Natur', 'Zuschnitt'];
-            const variant = [length, finish, stage];
-            const changed = ['Länge', 'Oberfläche', 'Fertigungsstufe'].filter((_, i) => base[i] !== variant[i]);
-            const line = ([mm, surface, step], amount) => amount + ' × ' + mm + ' mm · ' + surface + ' · ' + step;
-            return {
-                rows: changed.length ? [line(base, count), line(variant, count)] : [line(base, 2 * count)],
-                reason: changed.length ? 'Getrennte Zeilen wegen unterschiedlicher Merkmale (' + changed.join(', ') + ').'
-                    : 'Alle Merkmale stimmen überein. Beide Leisten werden in einer Zeile gezählt.'
-            };
+        function calculateLots(a, b, capacity, split) {
+            const total = a + b;
+            const required = n => Math.ceil(n / capacity);
+            const separate = required(a) + required(b);
+            const shared = required(total);
+            const groups = split ? [[a,0],[0,b]] : [[a,b]];
+            const cuts = [];
+            for (const [first, second] of groups) {
+                const pieces = [...Array(first).fill('10'), ...Array(second).fill('20')];
+                for (let i=0; i<pieces.length; i+=capacity) {
+                    cuts.push(Array.from({length:capacity}, (_,j) => pieces[i+j] || 'frei'));
+                }
+            }
+            return {total, blanks:cuts.length, unused:cuts.length*capacity-total, cuts,
+                math: split ? '⌈' + a + ' / ' + capacity + '⌉ + ⌈' + b + ' / ' + capacity + '⌉ = ' + required(a) + ' + ' + required(b) + ' = ' + separate
+                    : '⌈(' + a + ' + ' + b + ') / ' + capacity + '⌉ = ' + shared,
+                reason: separate === shared ? 'Hier ergibt sich bei beiden Verfahren derselbe Bedarf. Bei 3 und 3 Teilen mit je 2 Plätzen macht die Losbildung einen Unterschied.'
+                    : split ? 'Wer vor dem Aufrunden addiert, unterschätzt den Bedarf um einen Rohling (' + shared + ' statt ' + separate + '). Die freien Plätze lassen sich nicht zwischen den Losen übertragen.'
+                    : 'Das gemeinsame Los erlaubt es, einen Rohling für beide Positionen zu verwenden. Dadurch entfällt ein Rohling.'};
         }
-        function renderParts() {
-            const value = id => document.getElementById(id).value;
-            const result = summarizeParts(Number(value('length-b')), value('finish-b'), value('stage-b'), Number(value('pieces')));
-            document.getElementById('rows').replaceChildren(...result.rows.map(text => {
-                const li = document.createElement('li');
-                li.textContent = text;
-                return li;
+
+        function renderLots() {
+            const el = id => document.getElementById(id);
+            const result = calculateLots(Number(el('p10').value), Number(el('p20').value),
+                Number(el('yield-count').value), el('lots').value === 'split');
+            el('demand').textContent = result.total;
+            for (const key of ['blanks','unused','reason']) el(key).textContent = result[key];
+            el('math').textContent = result.math + '  ·  ⌈ ⌉ bedeutet aufrunden';
+            el('cuts').replaceChildren(...result.cuts.map((parts,i) => {
+                const row = document.createElement('div');
+                row.textContent = 'Rohling ' + (i+1);
+                for (const part of parts) {
+                    const cell = document.createElement('span');
+                    cell.dataset.part = part;
+                    cell.textContent = part === 'frei' ? part : 'Pos. ' + part;
+                    row.append(cell);
+                }
+                return row;
             }));
-            document.getElementById('reason').textContent = result.reason;
         }
-        document.querySelectorAll('.sample select').forEach(select => select.addEventListener('change', renderParts));
-        renderParts();
-
-        // ====================================================================
-        //                           INTERACTIVE ANIMATIONS
-        // ====================================================================
-        
-        // Skill bars animate on scroll
-        const observerOptions = {
-            threshold: 0.3,
-            rootMargin: '0px 0px -50px 0px'
-        };
-
-        const skillObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const progressBars = entry.target.querySelectorAll('.skill-progress');
-                    progressBars.forEach(bar => {
-                        bar.style.width = bar.style.width || '0%';
-                    });
-                }
-            });
-        }, observerOptions);
-
-        // Observe skills section
-        const skillsSection = document.querySelector('.skills-section');
-        if (skillsSection) {
-            skillObserver.observe(skillsSection);
-        }
-
-        // Smooth scroll for navigation
-        document.querySelectorAll('.nav-item').forEach(item => {
-            item.addEventListener('click', (e) => {
-                if (item.hash) {
-                    e.preventDefault();
-                    const target = document.querySelector(item.getAttribute('href'));
-                    if (target) {
-                        target.scrollIntoView({ behavior: 'smooth' });
-                    }
-                }
-            });
-        });
+        document.querySelectorAll('.sample select').forEach(select => select.addEventListener('change', renderLots));
+        renderLots();
 
         // Add glitch effect on hover for hero title
         const heroTitle = document.querySelector('.hero-title');
