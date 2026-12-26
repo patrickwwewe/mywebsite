@@ -628,6 +628,25 @@
         @media (prefers-reduced-motion: reduce) {
             .fade-in { animation: none; opacity: 1; transform: none; }
         }
+        .spec-code, .tech-stack { color: var(--neon-cyan); font-size: .86rem; line-height: 1.55; margin-bottom: 12px; }
+        .spec-code { font: 500 .77rem/1.6 monospace; text-transform: uppercase; letter-spacing: .08em; }
+        .content-card .card-title, .personal-card .card-title { font-size: 1.22rem; line-height: 1.35; margin-bottom: 10px; }
+        .card-text { color: #c3ceda; }
+        .personal-card { text-align: left; }
+        .content-grid,.personal-grid { gap: 18px; }
+        .jump { display:flex; flex-wrap:wrap; justify-content:center; gap:12px 24px; margin-top:24px; }
+        .jump a { color: var(--neon-cyan); text-underline-offset: 5px; }
+        [id] { scroll-margin-top: 100px; }
+        .sample { max-width: 1000px; margin: 0 auto 72px; padding: clamp(16px,3vw,34px); border: 1px solid #235364; border-radius: 16px; background: linear-gradient(135deg,#0b202a,#090e19); }
+        .sample h2 { font-size: clamp(1.3rem,3vw,1.8rem); margin-bottom:14px; }
+        .sample-inputs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:22px 0; }
+        .sample label { font-size:.9rem; color:#d5e0e9; min-width:0; overflow-wrap:anywhere; }
+        .sample select { display:block; width:100%; min-height:44px; margin-top:7px; color:white; background:#0a1321; border:1px solid #496375; border-radius:7px; font:inherit; padding:8px; }
+        .sample select:focus-visible { outline:2px solid var(--neon-cyan); }
+        #rows { list-style:none; color:var(--neon-cyan); font: 1rem/1.65 monospace; }
+        #reason { margin-top:8px; color:#d9e3eb; line-height:1.55; }
+        @media(max-width:850px) { .sample-inputs {grid-template-columns:repeat(2,minmax(0,1fr));} }
+        @media(max-width:420px) { .sample-inputs {grid-template-columns:1fr;} .personal-card,.content-card {padding:20px;} }
     </style>
 </head>
 <body>
@@ -658,12 +677,13 @@
         <!-- Hero Section -->
         <section class="hero-section fade-in">
             <h1 class="hero-title">Patrick Eder</h1>
-            <p class="hero-subtitle">Stammdatenentwickler · Softwareentwicklung und Automatisierung</p>
-            <p class="profile-intro">Mich interessiert, was zwischen einer Eingabe am Bildschirm und der Fertigung passiert. Ich programmiere die Regeln, die aus Maßen und Ausstattungswünschen eine technisch mögliche Variante mit dem passenden Preis machen.</p>
+            <p class="hero-subtitle">Stammdatenentwicklung · Produktkonfiguration · Fertigungsplanung</p>
+            <p class="profile-intro">Wenn sich ein Maß ändert, kann ein Beschlag entfallen, ein neuer Preis gelten und eine andere Stückliste entstehen. Ich entwickle die Regeln für diese Abhängigkeiten und prüfe, ob die Daten von der Konfiguration bis zur Fertigung zusammenpassen.</p>
+            <nav class="jump" aria-label="Abschnitte"><a href="#praxis">Projekte</a><a href="#beispiel">Stücklisten-Demo</a><a href="#kenntnisse">Kompetenzen</a></nav>
         </section>
 
         <!-- Professional Experience Section -->
-        <section class="experience-section">
+        <section class="experience-section" id="praxis">
             <h2 class="section-title fade-in">Berufserfahrung und Projekte</h2>
             <div class="timeline">
                 <div class="timeline-item fade-in">
@@ -671,17 +691,17 @@
                     <div class="timeline-content">
                         <h3 class="timeline-title">Stammdatenentwickler für Produktkonfiguration</h3>
                         <p class="timeline-role">moveIT ISS+ · Desktop und Web · abas ERP</p>
-                        <p class="experience-text">Ich entwickle in einem Produktionsbetrieb die Regeln, nach denen sich Produkte konfigurieren und kalkulieren lassen. In die Software, die Makrosprache und die technischen Berechnungen habe ich mich von Anfang an eigenständig eingearbeitet.</p>
+                        <p class="experience-text">In einem Produktionsbetrieb entwickle ich die Konfigurations- und Preismakros für drei Produktgruppen. Ich verknüpfe Maßgrenzen, Materialeigenschaften und technische Freigaben mit der Auswahl in den Desktop- und Webmasken. In die Software, die Makrosprache und die technischen Berechnungen habe ich mich von Anfang an eigenständig eingearbeitet.</p>
                         <details>
-                            <summary>Was passiert, wenn sich ein Maß ändert?</summary>
+                            <summary>Variantenprüfung und abhängige Wertebereiche</summary>
                             <p class="experience-text">Ein Beschlag kann für eine bestimmte Ausführung zulässig sein und bei einem größeren Maß ausscheiden. Meine Makros prüfen das Zusammenspiel von Abmessungen, Material, Bauteilstärke, Brand- und Schallschutz. Sie steuern, welche Eingabefelder und Optionen verfügbar sind und ob eine frühere Auswahl noch gültig ist.</p>
                         </details>
                         <details>
-                            <summary>Wie verhindere ich doppelte Zuschläge?</summary>
+                            <summary>Preisfindung und Ausschluss doppelter Zuschläge</summary>
                             <p class="experience-text">Für drei Produktgruppen übersetze ich Preislisten und Preisänderungen in Preismatrizen und Makros. Dieselbe Ausstattung kann bei einem Modell im Grundpreis enthalten sein und bei einem anderen extra kosten. Ich prüfe diese Fälle mit unterschiedlichen Varianten und teste die Preise direkt an den Grenzen der Maßbereiche.</p>
                         </details>
                         <details>
-                            <summary>Wie prüfe ich ältere Konfigurationen?</summary>
+                            <summary>Migration von Altpositionen und ERP-Abgleich</summary>
                             <p class="experience-text">Gespeicherte Positionen können noch Parameter aus früheren Eingabemasken enthalten. Ich verfolge die Werte durch die Auswahlregeln und die Berechnung, korrigiere ihre Zuordnung und vergleiche das Ergebnis mit einer neu erfassten Position. Dabei prüfe ich auch die Produkttexte und die Datenübergabe an abas ERP.</p>
                         </details>
                     </div>
@@ -692,13 +712,13 @@
                     <div class="timeline-content">
                         <h3 class="timeline-title">Webanwendung für die Fertigungsplanung</h3>
                         <p class="timeline-role">Berufliches Projekt · NCAD-Anbindung in Entwicklung</p>
-                        <p class="experience-text">Ich habe Maß- und Materialberechnungen aus Excel in eine Webanwendung übertragen. Aktuell erweitern wir sie, damit aus Konstruktionsdaten automatisch Stücklisten für die Fertigung entstehen.</p>
+                        <p class="experience-text">Für vier Modellreihen habe ich Maß- und Materialberechnungen aus Excel in eine Webanwendung übertragen. Sie erzeugt getrennte Listen für Zuschnitt, Massivholz und Furniere. Aktuell erweitern wir sie, damit aus Konstruktionsdaten automatisch Stücklisten für die Fertigung entstehen.</p>
                         <details>
-                            <summary>Wie wird aus einer Konstruktion eine Stückliste?</summary>
+                            <summary>Bauteilauflösung und Mengenermittlung</summary>
                             <p class="experience-text">Bei einer Verglasung beeinflussen Glasstärke, Überstände und Seitenteile die benötigten Bauteile. Ich bilde diese Abhängigkeiten für die verschiedenen Bauformen ab und berechne Maße und Mengen für jede Position. Dabei muss die Anwendung auch mit Bauteilen umgehen, die nur bei bestimmten Varianten vorkommen.</p>
                         </details>
                         <details>
-                            <summary>Wie gleiche ich CAD-Import und manuelle Eingabe ab?</summary>
+                            <summary>Positionszuordnung und Soll-Ist-Abgleich</summary>
                             <p class="experience-text">Ich arbeite an der Übernahme von Einzelwerten und unterschiedlich langen Bauteillisten aus NCAD über Microsoft Access. Beim erneuten Speichern soll genau die betroffene Auftragsposition aktualisiert werden. Für Testaufträge vergleiche ich Maße, Material und Stückzahlen mit der manuellen Eingabe und grenze Abweichungen beim Export, bei der Zuordnung oder in der Berechnung ein.</p>
                         </details>
                     </div>
@@ -711,7 +731,7 @@
                         <p class="timeline-role">Diplomarbeit für PATHfindr gGmbH, Wien</p>
                         <p class="experience-text">Für die Bildungs- und Berufsberatung haben wir Beratungsinteraktionen aus Discord und Instagram in einer gemeinsamen Auswertung zusammengeführt. Ich leitete das Projekt, entwickelte den Bot in Python und übernahm das Design.</p>
                         <details>
-                            <summary>Wie werden aus einzelnen Interaktionen auswertbare Gespräche?</summary>
+                            <summary>Session-Tracking und plattformübergreifende Auswertung</summary>
                             <p class="experience-text">Mit einem mehrstufigen Session-Tracking ordnete ich zusammengehörige Interaktionen einem Beratungsgespräch zu. Für die Erfassung nutzten wir unter anderem die Discord API und Selenium. Die Daten beider Plattformen wurden einheitlich strukturiert, kategorisiert und über die Google Sheets API für Berichte und Visualisierungen bereitgestellt. Für die Autorisierung kam OAuth 2.0 zum Einsatz.</p>
                         </details>
                         <a class="project-link" href="play/projekte/aurora.html">Zum AURORA-Projekt →</a>
@@ -745,165 +765,150 @@
                 </div>
             </div>
         </section>
+        <section id="beispiel" class="sample" aria-labelledby="sample-title">
+    <div class="spec-code">Fertigungsplanung / Vereinfachtes Beispiel mit fiktiven Daten</div>
+    <h2 id="sample-title">Wann werden zwei Bauteile zu einer Stücklistenzeile?</h2>
+    <p class="experience-text">Ein Element enthält zwei Leisten aus demselben Material. Leiste A ist 800 mm lang, naturbelassen und im Zuschnitt. Ändere Leiste B und beobachte, welche Mengen sich zusammenfassen lassen.</p>
+    <div class="sample-inputs">
+        <label>Länge B<select id="length-b"><option value="800">800 mm</option><option value="801">801 mm</option></select></label>
+        <label>Oberfläche B<select id="finish-b"><option>Natur</option><option>Lackiert</option></select></label>
+        <label>Fertigungsstufe B<select id="stage-b"><option>Zuschnitt</option><option>Endmaß</option></select></label>
+        <label>Elemente<select id="pieces"><option>1</option><option selected>3</option><option>10</option></select></label>
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+        <ul id="rows"><li>6 × 800 mm · Natur · Zuschnitt</li></ul>
+        <p id="reason">Alle Merkmale stimmen überein. Beide Leisten werden in einer Zeile gezählt.</p>
+    </div>
+    <noscript>Zum Ändern der Beispieldaten bitte JavaScript aktivieren.</noscript>
+</section>
         <!-- Skills Section -->
-<section class="skills-section">
-    <h2 class="section-title fade-in">Kenntnisse & Erfahrungen</h2>
-
-    <!-- Content Grid -->
+<section class="skills-section" id="kenntnisse">
+    <h2 class="section-title fade-in">Kenntnisse &amp; Erfahrungen</h2>
     <div class="content-grid">
-        <div class="content-card fade-in">
-            <span class="card-icon" aria-hidden="true">🧩</span>
-            <h3 class="card-title">ERP-Entwicklung</h3>
-            <p class="card-text">In einem privaten Projekt entwickle ich ein ERP-System. Ich verknüpfe Produkt- und Kundendaten mit Angeboten und Aufträgen. Besonders interessiert mich, wie sich dieselben Stammdaten in verschiedenen Arbeitsschritten nutzen lassen.</p>
-        </div>
-        <div class="content-card fade-in">
-            <span class="card-icon" aria-hidden="true">🔍</span>
-            <h3 class="card-title">Testen und Fehleranalyse</h3>
-            <p class="card-text">Ich prüfe Grenzwerte, Sonderfälle und Kombinationen von Optionen. Wenn zwei Berechnungen abweichen, vergleiche ich zuerst die Eingaben und anschließend die Zwischenergebnisse, bis ich die Ursache eingrenzen kann.</p>
-        </div>
-
-        <!-- Softwareentwicklung & API Integration -->
-        <div class="content-card fade-in fade-in-delay-1">
-            <span class="card-icon">🤖</span>
-            <h3 class="card-title">Softwareentwicklung & API-Integration</h3>
-            <p class="card-text">
-                Entwicklung modularer Tools und Bots mit Python, C# und JavaScript. 
-                Integrationen mit Discord API, Google Sheets API und Instagram Graph API. 
-                Echtzeit-Datenerfassung, Prozessautomatisierung und mehrstufiges Session-Tracking.
-            </p>
-        </div>
-
-        <!-- Cybersecurity -->
-        <div class="content-card fade-in fade-in-delay-2">
-            <span class="card-icon">🛡️</span>
-            <h3 class="card-title">Cybersecurity & Penetration Testing</h3>
-            <p class="card-text">
-                Kenntnisse in OSSTMM-Methodologie, Reconnaissance, Schwachstellenanalyse und 
-                grundlegender Exploitation. Erfahrung mit Nmap, Metasploit, Wireshark, 
-                OpenVAS/Greenbone und BeEF sowie Web-Security (XSS, SQLi, CSRF, Directory Traversal).
-            </p>
-        </div>
-
-        <!-- Kaufmännische Kompetenzen -->
-        <div class="content-card fade-in fade-in-delay-3">
-            <span class="card-icon">💼</span>
-            <h3 class="card-title">Kaufmännische Kompetenzen</h3>
-            <p class="card-text">
-                Matura 2025 an der HAK Rohrbach, Digital Business mit Schwerpunkt Technik und E-Business. Meine kaufmännischen Grundlagen umfassen Rechnungswesen, Kostenrechnung, Personalverrechnung (AT), 
-                Unternehmens- & Wirtschaftsrecht sowie DSGVO-konforme Datenverarbeitung und 
-                workflowgestützte Geschäftsprozesse.
-            </p>
-        </div>
-
-        <!-- Full-Stack & Webentwicklung -->
-        <div class="content-card fade-in fade-in-delay-1">
-            <span class="card-icon">🌐</span>
-            <h3 class="card-title">Full-Stack & Webentwicklung</h3>
-            <p class="card-text">
-                C#/.NET (XAML), Python, TypeScript und moderne Webentwicklung (HTML5, CSS3, JavaScript). 
-                Erfahrung in Erstellung interaktiver Tools, dynamischer Webfeatures sowie 
-                3D-Visualisierung mit Three.js, Unity und Blender.
-            </p>
-        </div>
-
-        <!-- Design & Multimedia -->
-        <div class="content-card fade-in fade-in-delay-2">
-            <span class="card-icon">🎨</span>
-            <h3 class="card-title">Design & Multimedia</h3>
-            <p class="card-text">
-                Logo- und Icon-Design, multimediale Webgestaltung, Bild- und Videobearbeitung 
-                mit Adobe Photoshop & Premiere. Erstellung animierter Erklärvideos und visueller 
-                Inhalte für Web und Präsentationen.
-            </p>
-        </div>
-
-        <!-- Systemintegration & IT-Infrastruktur -->
-        <div class="content-card fade-in fade-in-delay-3">
-            <span class="card-icon">🔧</span>
-            <h3 class="card-title">Systemintegration & IT-Infrastruktur</h3>
-            <p class="card-text">
-                Linux Essentials (Cisco), Shell-Scripting, Windows/Linux-Administration, 
-                Netzwerkgrundlagen inklusive Glasfaserinfrastruktur. SQL-Abfragen, 
-                Microsoft Access und Content-Management-Systeme.
-            </p>
-        </div>
-
-        <!-- Projektmanagement & Soft Skills -->
-        <div class="content-card fade-in fade-in-delay-1">
-            <span class="card-icon">📊</span>
-            <h3 class="card-title">Projektmanagement & Soft Skills</h3>
-            <p class="card-text">
-                Erfahrung mit Scrum/Kanban, Dokumentation, Teamarbeit und analytischer 
-                Problemlösung. Hohe technische Neugier, selbstständige Arbeitsweise und 
-                strukturierter Projektzugang.
-            </p>
-        </div>
-
+        <article class="content-card fade-in">
+            <div class="spec-code">01 / Produktion</div>
+            <h3 class="card-title">Produktkonfiguration</h3>
+            <p class="tech-stack">moveIT ISS+ · Makros · Variantenlogik</p>
+            <p class="card-text">Ich übersetze technische Freigaben in voneinander abhängige Parameter. Meine Makros steuern die Wertebereiche, Vorbelegungen und Sperren der Eingabemasken. Ändert sich eine Option, prüfe ich auch die davon abhängigen, bereits belegten Felder.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">02 / Produktion</div>
+            <h3 class="card-title">Fertigungsplanung</h3>
+            <p class="tech-stack">NCAD · Access · Stücklisten</p>
+            <p class="card-text">Ich übertrage Excel-Berechnungen in eine Webanwendung und leite aus Varianten und Abmessungen die Materialmengen ab. Für die NCAD-Anbindung arbeite ich daran, Einzelwerte und dynamische Bauteillisten positionsgenau zusammenzuführen.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">03 / Produktion</div>
+            <h3 class="card-title">ERP und Datenmodellierung</h3>
+            <p class="tech-stack">abas ERP · SQL · Drizzle ORM</p>
+            <p class="card-text">Im Beruf prüfe ich die Übergabe konfigurierter Auftragspositionen an abas ERP. In meinem eigenen ERP-Projekt modelliere ich Beziehungen zwischen Artikeln, Kunden, Angeboten und Aufträgen. Dabei trenne ich wiederverwendbare Stammdaten von den Angaben der einzelnen Position.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">04 / Entwicklung</div>
+            <h3 class="card-title">Preiskalkulation</h3>
+            <p class="tech-stack">Preismatrizen · Kostenrechnung</p>
+            <p class="card-text">Für drei Produktgruppen bilde ich Grundpreise, Maßstaffeln und Zuschläge in Berechnungsregeln ab. An den Staffelgrenzen teste ich die Werte direkt unter, auf und über der Grenze. So erkenne ich Lücken und Überschneidungen in der Preiszuordnung.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">05 / Entwicklung</div>
+            <h3 class="card-title">Testautomatisierung</h3>
+            <p class="tech-stack">Regressionstests · JSON · Node.js</p>
+            <p class="card-text">In der Fertigungsplanung teste ich Aufträge mit gemischten Modellen, Materialien und Stückzahlen. Nach Export und erneutem Import vergleiche ich die Positionsdaten. Ein weiterer Test prüft, ob ein Fehler in der letzten von 30 Positionen erkannt wird.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">06 / Entwicklung</div>
+            <h3 class="card-title">API-Integration</h3>
+            <p class="tech-stack">Python · Discord API · Google Sheets API</p>
+            <p class="card-text">Für AURORA habe ich zusammengehörige Interaktionen über mehrere Schritte einem Beratungsgespräch zugeordnet. Im Projekt verbanden wir die Erfassung über Discord und Instagram mit der Auswertung in Google Sheets. Dabei kamen auch Selenium und OAuth 2.0 zum Einsatz.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">07 / Systeme</div>
+            <h3 class="card-title">Web- und App-Entwicklung</h3>
+            <p class="tech-stack">TypeScript · React · Next.js · C#/.NET</p>
+            <p class="card-text">Für mein ERP-Projekt arbeite ich mit React, TypeScript und Drizzle ORM. In der Fertigungsplanung entwickle ich Eingabemasken und Listenansichten, die dieselben berechneten Positionen für Bildschirm, Druck und PDF nutzen. Weitere Erfahrung habe ich mit XAML, HTML, CSS und JavaScript.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">08 / Systeme</div>
+            <h3 class="card-title">Netzwerke und Systeme</h3>
+            <p class="tech-stack">Windows · Linux · Wireshark</p>
+            <p class="card-text">Aus der Praxis kenne ich Glasfaseranschlüsse und die Installation von Netzwerken. Mit Linux Essentials von Cisco habe ich meine Grundlagen in Linux und Shell-Scripting vertieft. Bei Netzwerkfragen untersuche ich mit Wireshark, wie Geräte Daten austauschen.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">09 / Systeme</div>
+            <h3 class="card-title">IT-Sicherheit und Netzwerkanalyse</h3>
+            <p class="tech-stack">Netzwerksicherheit · Webanwendungen</p>
+            <p class="card-text">Ich habe Erfahrung mit Wireshark und Greenbone sowie Grundlagenkenntnisse in OSSTMM und Websicherheit. Besonders interessieren mich das Zusammenspiel von IPv4 und IPv6 mit Firewallregeln sowie die Rolle von Zertifikaten bei der Anmeldung im Netzwerk.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">10 / Praxis</div>
+            <h3 class="card-title">Wirtschaft und Prozesse</h3>
+            <p class="tech-stack">HAK Rohrbach · Digital Business · 2025</p>
+            <p class="card-text">Mein Schwerpunkt war Technik und E-Business. Aus Rechnungswesen, Kostenrechnung, Personalverrechnung und Wirtschaftsrecht bringe ich das Verständnis für die kaufmännischen Abläufe mit, die ich heute in Software abbilde.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">11 / Praxis</div>
+            <h3 class="card-title">Technische Projektleitung</h3>
+            <p class="tech-stack">AURORA · Scrum · Kanban</p>
+            <p class="card-text">Bei AURORA habe ich die Projektleitung, die Bot-Entwicklung und das Design übernommen. Gemeinsam mit meiner Projektpartnerin übersetzte ich die Anforderungen von PATHfindr an die Wirkungsmessung in eine plattformübergreifende Auswertung.</p>
+        </article>
+        <article class="content-card fade-in">
+            <div class="spec-code">12 / Praxis</div>
+            <h3 class="card-title">3D und digitale Medien</h3>
+            <p class="tech-stack">Three.js · Blender · Unity · Adobe</p>
+            <p class="card-text">Ich arbeite mit 3D-Modellen und interaktiven Webansichten. Für die visuelle Gestaltung verbinde ich Logo- und Icon-Design mit Bildbearbeitung in Photoshop und Videoschnitt in Premiere Pro.</p>
+        </article>
     </div>
 </section>
-
-
-      
- <h2 class="section-title fade-in">Persönliche Fähigkeiten & Sprachen</h2>
-        <!-- Personal Skills & Languages -->
-        <section class="personal-section">
-            <div class="personal-grid">
-                <div class="personal-card fade-in fade-in-delay-1">
-                    <span class="card-icon">🗣️</span>
-                    <h3 class="card-title">Sprachen</h3>
-                    <div class="language-list">
-                        <div class="language-item">
-                            <span>Deutsch</span>
-                            <span class="language-level">Muttersprache</span>
-                        </div>
-                        <div class="language-item">
-                            <span>Englisch</span>
-                            <span class="language-level">Fließend (inkl. Wirtschaftssprache)</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="personal-card fade-in fade-in-delay-2">
-                    <span class="card-icon">💪</span>
-                    <h3 class="card-title">Soft Skills & Zusatzqualifikationen</h3>
-                    <div class="soft-skills">
-                        <span class="skill-tag">Analytisches Denken</span>
-                        <span class="skill-tag">Systematisches Testen</span>
-                        <span class="skill-tag">Eigenständige Einarbeitung</span>
-                        <span class="skill-tag">Verantwortungsbewusstsein</span>
-                        <span class="skill-tag">Teamfähigkeit</span>
-                        <span class="skill-tag">Technische Neugier</span>
-                        <span class="skill-tag">Selbstständige Arbeitsweise</span>
-                        <span class="skill-tag">Kulturelle Kompetenz</span>
-                        <span class="skill-tag">Globale Denkweise</span>
-                        <span class="skill-tag">Führerschein B</span>
-                        <span class="skill-tag">Erste-Hilfe-Kurs</span>
-                    </div>
-                </div>
-
-                <div class="personal-card fade-in fade-in-delay-3">
-                    <span class="card-icon">🎨</span>
-                    <h3 class="card-title">Hobbies & Interessen</h3>
-                    <div class="hobbies">
-                        <div class="hobby-item">
-                            <span class="hobby-icon">✈️</span>
-                            <span>Reisen & Kulturen entdecken</span>
-                        </div>
-                        <div class="hobby-item">
-                            <span class="hobby-icon">📸</span>
-                            <span>Fotografie & Bildbearbeitung</span>
-                        </div>
-                        <div class="hobby-item">
-                            <span class="hobby-icon">🎮</span>
-                            <span>3D-Design & Gaming</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
+<section class="personal-section">
+    <h2 class="section-title fade-in">Arbeitsweise, Sprachen und Interessen</h2>
+    <div class="personal-grid">
+        <article class="personal-card fade-in"><h3 class="card-title">Wie ich mich einarbeite</h3>
+            <p class="card-text">In moveIT ISS+ habe ich mir die Makrosprache und die technischen Berechnungen ohne fachspezifische Schulung angeeignet. Ich nehme eine konkrete Position, ändere jeweils einen Parameter und verfolge, welche Werte sich dadurch verändern.</p>
+        </article>
+        <article class="personal-card fade-in"><h3 class="card-title">Wie ich mit KI arbeite</h3>
+            <p class="card-text">Ich nutze KI, um Lösungswege zu vergleichen und Testfälle zu finden. Bevor ich eine Änderung übernehme, möchte ich den Rechenweg selbst erklären können. Dazu prüfe ich Zwischenergebnisse und spiele auch Sonderfälle durch.</p>
+        </article>
+        <article class="personal-card fade-in"><h3 class="card-title">Wie ich Fehler bespreche</h3>
+            <p class="card-text">Bei Abweichungen halte ich Eingaben, erwartetes Ergebnis und tatsächliche Ausgabe fest. So kann ich mit der Fertigung die fachliche Regel klären und anschließend mit denselben Daten prüfen, ob die Korrektur greift.</p>
+        </article>
+        <article class="personal-card fade-in"><h3 class="card-title">Sprachen</h3>
+            <p class="card-text">Deutsch ist meine Muttersprache. Englisch spreche ich fließend, auch im wirtschaftlichen Kontext.</p>
+        </article>
+        <article class="personal-card fade-in"><h3 class="card-title">Zusatzqualifikationen</h3>
+            <p class="card-text">Führerschein der Klasse B und Erste-Hilfe-Kurs.</p>
+        </article>
+        <article class="personal-card fade-in"><h3 class="card-title">Abseits der Arbeit</h3>
+            <p class="card-text">Auf Reisen entdecke ich gerne andere Kulturen. Außerdem beschäftige ich mich mit Fotografie, Bildbearbeitung, 3D-Design und Gaming.</p>
+        </article>
+    </div>
+</section>
     </main>
 
     <script>
+        function summarizeParts(length, finish, stage, count) {
+            const base = [800, 'Natur', 'Zuschnitt'];
+            const variant = [length, finish, stage];
+            const changed = ['Länge', 'Oberfläche', 'Fertigungsstufe'].filter((_, i) => base[i] !== variant[i]);
+            const line = ([mm, surface, step], amount) => amount + ' × ' + mm + ' mm · ' + surface + ' · ' + step;
+            return {
+                rows: changed.length ? [line(base, count), line(variant, count)] : [line(base, 2 * count)],
+                reason: changed.length ? 'Getrennte Zeilen wegen unterschiedlicher Merkmale (' + changed.join(', ') + ').'
+                    : 'Alle Merkmale stimmen überein. Beide Leisten werden in einer Zeile gezählt.'
+            };
+        }
+        function renderParts() {
+            const value = id => document.getElementById(id).value;
+            const result = summarizeParts(Number(value('length-b')), value('finish-b'), value('stage-b'), Number(value('pieces')));
+            document.getElementById('rows').replaceChildren(...result.rows.map(text => {
+                const li = document.createElement('li');
+                li.textContent = text;
+                return li;
+            }));
+            document.getElementById('reason').textContent = result.reason;
+        }
+        document.querySelectorAll('.sample select').forEach(select => select.addEventListener('change', renderParts));
+        renderParts();
+
         // ====================================================================
         //                           INTERACTIVE ANIMATIONS
         // ====================================================================
