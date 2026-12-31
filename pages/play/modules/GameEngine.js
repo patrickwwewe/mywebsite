@@ -1,6 +1,7 @@
 import { Sound } from './Sound.js?v=3';
 import { Combat, modules } from './Combat.js';
 import { createScope } from './Scope.js';
+import { bindFlightPointer } from './FlightPointer.js';
 import { createStarship } from './Starship.js';
 import { createStation } from './Station.js';
 import { createWorlds } from './Worlds.js';
@@ -475,6 +476,7 @@ class GameEngine {
     }
 
     clearInput() {
+        this.resetPointer();
         keys.clear();
         this.pointing=this.tapShot=this.wantNova=false;
         axes.x=axes.y=0;
@@ -625,42 +627,25 @@ class GameEngine {
             }
         });
         window.addEventListener('keyup',e=>keys.delete(e.code));
-        let drag;
-        const fighting=()=>this.free&&this.mode==='flight'&&!$('panel').open;
-        const aim=e=>{
-            this.cursor.x=e.clientX*2/innerWidth-1;
-            this.cursor.y=1-e.clientY*2/innerHeight;
-            this.pointing=true;
-        };
-        canvas.oncontextmenu=e=>{if(fighting()) e.preventDefault();};
-        canvas.onpointerdown=e=>{
-            if(drag || (e.button!==0&&!(fighting()&&e.button===2))) return;
-            canvas.setPointerCapture(e.pointerId);
-            if(fighting() && e.button===0 && e.pointerType!=='touch'){
-                aim(e);
-                this.tapShot=true;
-                keys.add('mouseFire');
-                return;
+        this.resetPointer=bindFlightPointer(canvas,{
+            fighting:()=>this.free&&this.mode==='flight'&&!$('panel').open,
+            aim:(x,y)=>{
+                this.cursor.x=x*2/innerWidth-1;
+                this.cursor.y=1-y*2/innerHeight;
+                this.pointing=true;
+            },
+            center:()=>{this.pointing=false;},
+            fire:pressed=>{
+                if(pressed) {
+                    this.tapShot=true;
+                    keys.add('mouseFire');
+                } else keys.delete('mouseFire');
+            },
+            steer:(dx,dy,type)=>{
+                const scale=type==='mouse' ? .004 : .006;
+                this.steer(dx*scale,dy*scale);
             }
-            this.pointing=false;
-            drag={id:e.pointerId,x:e.clientX,y:e.clientY};
-        };
-        canvas.onpointermove=e=>{
-            if(fighting() && !drag && e.pointerType!=='touch'){
-                aim(e);
-                if(!(e.buttons&1)) keys.delete('mouseFire');
-                return;
-            }
-            if(drag?.id!==e.pointerId) return;
-            const scale=e.pointerType==='mouse'?.004:.006;
-            this.steer((e.clientX-drag.x)*scale,(e.clientY-drag.y)*scale);
-            drag.x=e.clientX;drag.y=e.clientY;
-        };
-        canvas.onpointerleave=()=>{if(!keys.has('mouseFire')) this.pointing=false;};
-        canvas.onlostpointercapture=()=>{
-            drag=null;
-            keys.delete('mouseFire');
-        };
+        });
         const pad=$('pad');
         const joystick=e=>{
             if(!pad.hasPointerCapture(e.pointerId)) return;
@@ -688,7 +673,6 @@ class GameEngine {
         }
         const suspend=()=>{
             this.clearInput();
-            drag=null;
             if(this.mode!=='deck') this.pause();
         };
         window.addEventListener('blur',suspend);
