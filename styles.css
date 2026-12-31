@@ -558,6 +558,26 @@ canvas {
   transform: translateY(0);
 }
 
+/* The game stays accessible even if the portal's CDN fails to load. */
+.game-shortcut {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  top: max(18px, env(safe-area-inset-top));
+  z-index: 1001;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 17px;
+  border: 1px solid #85f5ef66;
+  background: #05111de0;
+  color: #d7fdff;
+  font: 600 14px 'Segoe UI', sans-serif;
+  text-decoration: none;
+  border-radius: 24px;
+}
+.game-shortcut svg { width: 15px; height: 15px; fill: #85f5ef }
+.game-shortcut:hover, .game-shortcut:focus-visible { border-color: #85f5ef }
+
 
 
 

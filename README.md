@@ -1,15 +1,18 @@
-# � Space Adventure - Interactive 3D Website
+# Space Adventure · Patrick Eders 3D-Portfolio
 
-Eine interaktive 3D-Website mit Portfolio-Bereich und Space Adventure Spiel, gebaut mit Three.js.
+Interaktives Three.js-Portfolio mit dem begehbaren Spiel **Space Adventure 3D**, sechs Flugrätseln, einem Tagesflug und fünf Physikexperimenten.
 
 ## 🚀 Live Demo
 - **Website**: [https://patrickwwewe.github.io/mywebsite/](https://patrickwwewe.github.io/mywebsite/)
-- **Space Adventure**: [https://patrickwwewe.github.io/mywebsite/pages/play/01_index.html](https://patrickwwewe.github.io/mywebsite/pages/play/01_index.html)
+- **Space Adventure 3D spielen** · [https://patrickwwewe.github.io/mywebsite/pages/play/01_index.html](https://patrickwwewe.github.io/mywebsite/pages/play/01_index.html)
+- [Physiklabor und Flugrätsel](https://patrickwwewe.github.io/mywebsite/pages/play/labor.html)
+
+Alle drei Seiten laufen direkt im Browser über GitHub Pages. Für das 3D-Spiel brauchst du JavaScript und WebGL. Angaben zu den verwendeten Modellen und Bibliotheken findest du unter [Credits und Lizenzen](pages/credits.html).
 
 ## 📁 Projektstruktur
 
 ```
-meine website/
+mywebsite/
 ├── index.html              # 🏠 Haupt-Website mit 3D Portal
 ├── main.js                 # 🎯 Portal-Orchestrator (verbindet alle Module)
 ├── main_backup.js          # 💾 Backup der ursprünglichen main.js
@@ -39,12 +42,16 @@ meine website/
 │   └── play/               # 🎮 SPACE ADVENTURE SPIEL
 │       ├── 01_index.html   # 🚀 Spiel-HTML
 │       ├── 01_index.css    # 🎨 Spiel-Styling
-│       └── modules/
-│           └── GameEngine.js # 🎯 Spiel-Engine (3D schwarzes Loch)
-│
+│       ├── labor.html      # Physiklabor, Flugrätsel und Tagesflug
+│       ├── labor.css       # Gestaltung der Laborseite
+│       ├── vendor/         # Three.js und GLTFLoader
+│       ├── art/            # Sternennebel, Akkretionsscheibe und Schriftzug
+│       └── modules/        # Spiel, Grafik, Experimente und Audio
+├── tests/                  # Automatische Tests für Flug und Landung
+
 └── blender/                # 🎨 3D-Assets
     └── need_some_space/
-        ├── need_some_space.glb     # 🌌 Schwarzes Loch 3D-Modell
+        ├── need_some_space.glb     # 🌌 Sternenfeld der Galaxie
         └── credits schwarzes loch mit sterne.txt
 ```
 
@@ -82,23 +89,50 @@ meine website/
   - `initializeMenuEvents()` - Navigation zu About, Projekte, etc.
   - Portal-Status: `isPortalActivated()`, `isPortalAnimating()`
 
-## 🎮 Space Adventure Spiel
+## Space Adventure 3D
 
-### 🎯 **GameEngine.js** - Haupt-Spiel-Engine
-- **Zweck**: Lädt und rendert das 3D schwarze Loch aus Blender
-- **Features**:
-  - **3D-Modell Loading**: Lädt `need_some_space.glb` mit GLTFLoader
-  - **Horror-Atmosphäre**: Dunkler Hintergrund, dramatische Beleuchtung
-  - **Ultra-Sharp Rendering**: Hochauflösende Darstellung (bis 6x Scale)
-  - **Cinematic Kamera**: Weitwinkel-Perspektive von unten nach oben
-  - **Horror-Animationen**: Langsame Rotation, Pulsieren, Kamera-Wackeln
-  - **Responsive Design**: Passt sich an alle Bildschirmgrößen an
+Öffne **Play** im Portal oder rufe [das Spiel](pages/play/01_index.html) direkt auf. Erkunde das Startdeck der Station E-01 und hebe mit **E** ab. Fliege in drei Etappen durch je vier leuchtende Tore und kehre zur Station zurück. Deine Bestzeit bleibt lokal im Browser gespeichert.
 
-### 🌌 **3D-Asset Pipeline**
-- **Blender**: 3D-Modell Creation (`need_some_space.blend`)
-- **Export**: GLB-Format für optimale Web-Performance
-- **Loading**: Robuste Pfad-Erkennung für verschiedene Server-Umgebungen
-- **Fallback**: Multiple Pfad-Strategien für GitHub Pages Kompatibilität
+| Aktion | Steuerung |
+| --- | --- |
+| Gehen und umsehen | WASD und mit der Maus ziehen |
+| Sprinten und springen | Shift und Leertaste |
+| Vorwärts, rückwärts und seitwärts fliegen | W/S und A/D |
+| Lenken | Pfeiltasten oder mit der Maus ziehen |
+| Steigen, sinken und beschleunigen | Leertaste, C und Shift |
+| Bug zum nächsten Tor ausrichten | F schaltet die Zielhilfe um. Gib weiter Schub mit W. |
+| Cockpit oder Außenansicht | V |
+| Etappe neu starten | R |
+| Galaxie vom Startdeck aus betrachten | G, mit dem Mausrad oder + und − zoomen |
+| Spielmenü | Esc |
+
+Auf dem Touchscreen bewegst du dich mit dem linken Steuerknüppel und ziehst rechts zum Umsehen. Für Sprung, Höhe und Boost gibt es Bildschirmtasten.
+
+## Optionales Physiklabor und Flugrätsel
+
+Über das Atomsymbol oder [labor.html](pages/play/labor.html) erreichst du das Labor unabhängig vom 3D-Spiel. Die sechs Flugrätsel und der **Tagesflug** haben eine eigene Steuerung. Der Tagesflug richtet sich nach dem lokalen Kalenderdatum. Der Browser speichert die Bestzeiten der Rätsel und des Tagesflugs lokal.
+
+### Flugbahn planen
+
+Ziehe mit der Maus oder dem Finger über das Flugfeld, um zu zielen. Stelle Winkel und Schub so ein, dass dein Schiff alle goldenen Signale einsammelt und dann ins türkise Tor fliegt. Eine grüne Vorschau bestätigt einen passenden Kurs. Mit **Abflug** startet der Flug. Die **Flughilfe** erklärt bei Bedarf einen möglichen Kurs.
+
+| Steuerung | Funktion |
+| --- | --- |
+| ↑ und ↓ | Winkel verändern |
+| ← und → | Schub verändern |
+| Leertaste | Start oder Pause |
+| R | Neuer Versuch |
+| Esc | Während des Flugs pausieren, sonst ins Menü zurückkehren |
+
+### Physiklabor
+
+Die fünf Experimente sind unabhängig vom Missionsfortschritt zugänglich. Die Modelle verwenden simulierte Daten.
+
+- **Schwarze Löcher** zeigen eine Annäherung mit modellierter Gravitationswelle und Nachschwingen.
+- **Galaxienkollision** berechnet die Anziehung beider Kerne auf Tausende von Sternen.
+- **Mondlandung** erfordert zwei Füße auf dem Pad, höchstens 2,5 m/s vertikal und 2 m/s horizontal. Mit ← und → steuern und mit ↑ abbremsen. Auf Touchscreens stehen drei Tasten bereit.
+- **Teilchenkollision** zeigt die Bahnen geladener Teilchen bei veränderlichem Magnetfeld.
+- **Doppelpendel** vergleicht 40 leicht versetzte Anfangswinkel.
 
 ## 🎯 Hauptfunktionen
 
@@ -115,18 +149,11 @@ meine website/
 - **Kamera**: Subtile Parallax-Bewegung für Lebendigkeit
 - **Loading**: Realistische Fortschritts-Simulation
 
-### 🎮 Space Adventure Spiel
-#### 3D Black Hole Experience
-1. **Dramatic Loading** → Ultra-hochauflösende Darstellung
-2. **Horror Atmosphere** → Dunkler Hintergrund, dramatische Beleuchtung
-3. **Cinematic View** → Weitwinkel-Kamera von unten nach oben
-4. **Smooth Animations** → Langsame Rotation, Pulsieren, Kamera-Shake
+### Spieltechnik
 
-#### Performance Features
-- **Ultra-Sharp Rendering**: Bis zu 6x Render-Scale für perfekte Schärfe
-- **Smart Fallbacks**: Robuste GLB-Loading mit mehreren Pfad-Strategien
-- **Responsive Scaling**: Dynamische Auflösung basierend auf Fenstergröße
-- **GitHub Pages Ready**: Optimiert für GitHub Pages Deployment
+Three.js rendert die Station, das Schiff und den Flugkurs mit WebGL. Der GLTFLoader lädt das Sternenfeld von Loïc Norgeot aus `blender/need_some_space/`. Ein eigener Shader berechnet das Schwarze Loch und die leuchtende Akkretionsscheibe aus der jeweiligen Kameraperspektive. Die Bibliotheken und das Modell liegen im Repository.
+
+Bei den Flugrätseln verwenden Vorschau und Flug dasselbe vereinfachte Newton-Modell mit Zeitschritten von 1/120 Sekunde. Für den Hintergrund der Laborseite steht neben WebGL 2 auch Canvas 2D zur Verfügung.
 
 ### 🌐 Cross-Platform Design
 - Automatische Anpassung an Fenstergröße
@@ -139,7 +166,7 @@ meine website/
 ### Server starten
 ```bash
 # Python HTTP Server (für lokale Entwicklung)
-cd "meine website"
+cd mywebsite
 python -m http.server 8000
 
 # Dann öffne:
@@ -153,20 +180,15 @@ python -m http.server 8000
 - **Kamera-Presets**: `js/modules/camera.js` neue Positionen definieren
 - **Partikel-Systeme**: `js/modules/particles.js` erweitern
 
-### 🎮 Space Adventure entwickeln
-- **Game Logic**: `pages/play/modules/GameEngine.js` bearbeiten
-- **3D Assets**: Neue GLB-Dateien in `blender/` hinzufügen
-- **UI Styling**: `pages/play/01_index.css` anpassen
-- **Horror Effects**: Beleuchtung und Animationen in GameEngine
+### Spiel und Labor entwickeln
 
-### 🎨 3D-Asset Pipeline
-```bash
-# Blender Workflow:
-1. Modell in Blender erstellen/bearbeiten
-2. Export als GLB (File → Export → glTF 2.0)
-3. In blender/ Ordner speichern
-4. Pfad in GameEngine.js aktualisieren
-```
+- `pages/play/modules/GameEngine.js` steuert Eingaben, Kamera, Spielablauf und Bestzeit.
+- `Station.js`, `Starship.js`, `Worlds.js` und `BlackHole.js` bauen die 3D-Welt auf. `Course.js` definiert Etappen, Tore und Asteroidengürtel.
+- `OrbitalGame.js` steuert die Laborseite. `Daily.js` erzeugt den Tagesflug.
+- `Orbit.js` definiert die Missionen und berechnet die Flugbahn. `Flight.js` zeichnet das Flugfeld.
+- `Cosmos.js` enthält den Shader und die 2D-Alternative. `Sound.js` erzeugt die Klänge mit Web Audio.
+- `Lab.js` verbindet die fünf Experimente mit ihren Reglern.
+- Mit `node --test tests/*.test.mjs` im Projektordner lassen sich die Flug- und Landemodelle prüfen. Getestet mit Node.js 24.
 
 ### Debug-Modi
 **Portfolio-Website** - Browser-Konsole:
@@ -174,14 +196,6 @@ python -m http.server 8000
 🌀 3D Portal Portal
 ✨ Interaktives WebGL-Portal
 🎯 Klicke ins Portal für Navigation
-```
-
-**Space Adventure** - Browser-Konsole:
-```
-🚀 GameEngine erstellt
-🔧 Initialisiere GameEngine...
-📦 Lade GLB-Modell...
-✅ GameEngine erfolgreich initialisiert!
 ```
 
 ## 🎨 Anpassungen
@@ -211,36 +225,6 @@ export const CAMERA_PRESETS = {
 };
 ```
 
-### 🎮 Space Adventure Customization
-
-#### Horror-Atmosphäre anpassen
-```javascript
-// In pages/play/modules/GameEngine.js - setupLighting()
-this.renderer.setClearColor(0x0d0518, 1); // Hintergrundfarbe ändern
-const ambientLight = new THREE.AmbientLight(0x1a0033, 0.12); // Ambient-Licht
-```
-
-#### Kamera-Position ändern
-```javascript
-// In GameEngine.js - setupCamera()
-this.camera.position.set(0, -20, 15);   // X, Y, Z Position
-this.camera.lookAt(0, 0, 0);            // Blickrichtung
-```
-
-#### Render-Qualität anpassen
-```javascript
-// In GameEngine.js - setupRenderer()
-let renderScale = 3.0; // Niedrigerer Wert = bessere Performance
-                       // Höherer Wert = schärfere Darstellung
-```
-
-#### Animation-Speed ändern
-```javascript
-// In GameEngine.js - startGameLoop()
-this.model.rotation.y += 0.002; // Rotationsgeschwindigkeit
-const pulse = Math.sin(time * 0.3) * 0.15 + 1.0; // Pulsier-Speed
-```
-
 ## 💡 Performance-Tipps
 
 ### 🏠 Portfolio-Website
@@ -249,11 +233,9 @@ const pulse = Math.sin(time * 0.3) * 0.15 + 1.0; // Pulsier-Speed
 - **Partikel-Count**: In `decorations.js` anpassbar (Standard: 600)
 - **Bloom-Qualität**: In `scene.js` konfigurierbar
 
-### 🎮 Space Adventure
-- **Ultra-Sharp Rendering**: Render-Scale von 6.0 auf 2.0-3.0 reduzieren für bessere Performance
-- **GLB-Optimierung**: Blender-Export mit niedrigerer Polygon-Zahl für schwächere Geräte
-- **Schatten-Qualität**: Shadow-Map Size von 2048 auf 1024 reduzieren
-- **Animation-Throttling**: requestAnimationFrame nutzt automatisch 60fps/120fps je nach Display
+### Flugrätsel
+- Die Auflösung der Hintergrundgrafik sinkt automatisch, wenn das Rendern zu lange dauert.
+- Der Browser pausiert den Flug beim Wechsel in einen anderen Tab.
 
 ## 🛠️ Troubleshooting
 
@@ -263,17 +245,12 @@ const pulse = Math.sin(time * 0.3) * 0.15 + 1.0; // Pulsier-Speed
 
 ### Performance-Probleme  
 - **Portfolio**: `devicePixelRatio` in `scene.js` reduzieren
-- **Space Adventure**: `renderScale` in `GameEngine.js` von 6.0 auf 2.0 setzen
-
-### GLB-Modell lädt nicht (Space Adventure)
-- **Problem**: `need_some_space.glb` nicht gefunden
-- **Check**: Browser Network-Tab öffnen, 404-Fehler prüfen
-- **Lösung**: Pfad in `GameEngine.js` → `getModelPath()` anpassen
+- **Space Adventure 3D** · WebGL und Hardwarebeschleunigung im Browser prüfen.
 
 ### Module nicht gefunden
 - **Problem**: Import-Pfade incorrect
 - **Portfolio**: Relative Pfade von `main.js` aus prüfen
-- **Space Adventure**: Three.js CDN-Links in `01_index.html` prüfen
+- **Space Adventure 3D** · Lokale Pfade in `pages/play/modules/` und `pages/play/vendor/` prüfen
 
 ### GitHub Pages Deployment
 - **Problem**: Paths funktionieren lokal aber nicht auf GitHub Pages
@@ -291,7 +268,7 @@ const pulse = Math.sin(time * 0.3) * 0.15 + 1.0; // Pulsier-Speed
 ### Build & Deploy Workflow
 ```bash
 # Lokaler Test
-cd "meine website"
+cd mywebsite
 python -m http.server 8000
 
 # Git Commands
@@ -303,25 +280,8 @@ git push origin main
 # https://patrickwwewe.github.io/mywebsite/
 ```
 
-## � Credits
+## Credits
 
 - **3D Engine**: [Three.js](https://threejs.org/) - WebGL 3D Library
 - **3D Modeling**: [Blender](https://www.blender.org/) - Open Source 3D Creation Suite
 - **Hosting**: [GitHub Pages](https://pages.github.com/) - Free Static Site Hosting
-- **Horror Inspiration**: Space/Cosmic Horror Aesthetics
-
-## 🏆 Features Übersicht
-
-| Feature | Portfolio 🏠 | Space Adventure 🎮 |
-|---------|-------------|-------------------|
-| **3D Engine** | Three.js | Three.js |
-| **Main Asset** | Shader Portal | Blender GLB Model |
-| **Atmosphere** | Magical/Colorful | Horror/Dark |
-| **Interaction** | Click → Navigation | Cinematic Experience |
-| **Performance** | Optimized Shaders | Ultra-Sharp Rendering |
-| **Responsive** | ✅ Mobile Ready | ✅ All Screen Sizes |
-| **Loading** | Progress Animation | GLB Loading Screen |
-
----
-
-**🌌 Explore the cosmos through the portal and experience the black hole! Viel Spaß mit deiner 3D-Website!** ✨🚀

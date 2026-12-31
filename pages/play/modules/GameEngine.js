@@ -1,563 +1,563 @@
-/* ========================================== */
-/* 🎮 GAMEENGINE.JS - HAUPTSPIEL-LOGIK       */
-/* 🎯 Zweck: Lädt das GLB-Modell und zeigt es*/
-/*          mit schwarzem Hintergrund an     */
-/* ========================================== */
+import { Sound } from './Sound.js';
+import { createStarship } from './Starship.js';
+import { createStation } from './Station.js';
+import { createWorlds } from './Worlds.js';
+import { CENTER, RADIUS, createBlackHole } from './BlackHole.js';
+import { BASE, createCourse, createBelt, createFlightDust, targets, legs, crossesGate } from './Course.js';
+
+const T=window.THREE;
+const $=id=>document.getElementById(id);
+const canvas=$('gameCanvas');
+const sound=new Sound();
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const fmt=x=>x.toFixed(1).replace('.',',');
+const split=v=>String(v+1).padStart(2,'0');
+const text=(id,value)=>{ if($(id).textContent!==value) $(id).textContent=value; };
+const keys=new Set();
+const axes={x:0,y:0};
+const held=(...codes)=>codes.some(k=>keys.has(k));
+const progressKey='space-adventure.3d.v1';
 
 class GameEngine {
     constructor() {
-        // Three.js Basis-Komponenten
-        this.scene = null;           // 3D-Szene (wo alle Objekte leben)
-        this.camera = null;          // Kamera (unsere Sicht)
-        this.renderer = null;        // Renderer (zeichnet alles)
-        this.model = null;           // Unser GLB-Modell
-        this.isLoaded = false;       // Ist alles geladen?
-        
-        console.log("🚀 GameEngine erstellt");
-    }
-
-    // HAUPT-INITIALISIERUNG
-    async initialize() {
-        console.log("🔧 Initialisiere GameEngine...");
-        
+        this.scene=new T.Scene();
+        this.camera=new T.PerspectiveCamera(67,1,.08,4000);
+        this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+        this.renderer.outputEncoding=T.sRGBEncoding;
+        this.limit=2050000;
+        this.slow=0;
+        this.clock=0;
+        this.last=0;
+        this.core=new T.Vector3(...CENTER);
+        this.position=new T.Vector3();
+        this.velocity=new T.Vector3();
+        this.forward=new T.Vector3();
+        this.right=new T.Vector3();
+        this.target=new T.Vector3();
+        this.rotation=new T.Euler(0,0,0,'YXZ');
+        this.direction=new T.Vector3();
+        this.previous=new T.Vector3();
+        this.best=0;
         try {
-            // Schritt für Schritt Setup
-            this.setupRenderer();       // Renderer erstellen
-            this.setupScene();         // Szene erstellen  
-            this.setupCamera();        // Kamera positionieren
-            this.setupLighting();      // Beleuchtung hinzufügen
-            
-            // GLB-Modell laden
-            await this.loadModel();
-            
-            // Game Loop starten
-            this.startGameLoop();
-            
-            // Loading Screen verstecken
-            this.hideLoadingScreen();
-            
-            this.isLoaded = true;
-            console.log("✅ GameEngine erfolgreich initialisiert!");
-            
-        } catch (error) {
-            console.error("❌ Fehler beim Initialisieren:", error);
-            this.showError(error.message);
-        }
-    }
-
-    // RENDERER SETUP - WO WIRD GEZEICHNET?
-    setupRenderer() {
-        console.log("🖼️ Erstelle Renderer...");
-        
-        // WebGL Renderer mit PREMIUM-Qualität für Ultra-Schärfe
-        this.renderer = new THREE.WebGLRenderer({ 
-            antialias: true,           // Glatte Kanten
-            alpha: true,               // Transparenz möglich
-            powerPreference: "high-performance", // Beste GPU-Performance
-            precision: "highp",        // Höchste Präzision
-            stencil: false,            // Deaktiviert für Performance
-            depth: true,               // Tiefenpuffer aktiviert
-            logarithmicDepthBuffer: true, // Bessere Tiefenauflösung
-            preserveDrawingBuffer: false // Performance-Optimierung
-        });
-        
-        // ULTRA-HOCHAUFLÖSENDER Canvas - extrem scharf bei allen Zoom-Levels
-        const baseWidth = window.innerWidth;
-        const baseHeight = window.innerHeight;
-        
-        // EXTREME Render-Scale für perfekte Schärfe bei allen Zoom-Levels
-        // Strategy: Überkompensation um sichtbare Unterschiede zu eliminieren
-        let renderScale;
-        if (baseWidth > 2500) renderScale = 6.0; // Extrem reingezoomt = 6x Auflösung
-        else if (baseWidth > 2000) renderScale = 5.0; // Sehr reingezoomt = 5x Auflösung
-        else if (baseWidth > 1500) renderScale = 4.0; // Mittel reingezoomt = 4x Auflösung
-        else if (baseWidth > 1000) renderScale = 3.5; // Normal = 3.5x Auflösung
-        else if (baseWidth > 800) renderScale = 3.0; // Leicht rausgezoomt = 3x Auflösung
-        else renderScale = 2.5; // Stark rausgezoomt = 2.5x Auflösung
-        
-        const renderWidth = Math.floor(baseWidth * renderScale);
-        const renderHeight = Math.floor(baseHeight * renderScale);
-        
-        // Renderer intern auf ULTRA-hohe Auflösung
-        this.renderer.setPixelRatio(1.0); // Kein Browser-Scaling
-        this.renderer.setSize(renderWidth, renderHeight, false);
-        
-        // Canvas DOM-Element auf Anzeige-Größe (Browser skaliert runter)
-        this.renderer.domElement.style.width = baseWidth + 'px';
-        this.renderer.domElement.style.height = baseHeight + 'px';
-        
-        console.log(`🎯 Ultra-Sharp: Render ${renderWidth}x${renderHeight} → Display ${baseWidth}x${baseHeight} (${renderScale}x Scale)`);
-        
-        // HORROR-HINTERGRUND: Fast schwarz mit minimalem Lila-Hauch
-        this.renderer.setClearColor(0x0d0518, 1); // Sehr dunkles Lila-Schwarz - bedrohlich aber sichtbar
-        
-        // Schatten aktivieren
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        
-        // Canvas zum HTML hinzufügen
-        this.renderer.domElement.id = 'gameCanvas';
-        document.body.appendChild(this.renderer.domElement);
-        
-        console.log("✅ Renderer erstellt");
-    }
-
-    // SZENE SETUP - DIE 3D-WELT
-    setupScene() {
-        console.log("🌍 Erstelle 3D-Szene...");
-        
-        this.scene = new THREE.Scene();
-        
-        // HORROR-NEBEL: Dicht und bedrohlich, aber nicht komplett verdeckend
-        this.scene.fog = new THREE.Fog(0x0d0518, 50, 180); // Sehr dunkler Nebel, Horror-Atmosphäre
-        
-        console.log("✅ Szene erstellt");
-    }
-
-    // KAMERA SETUP - HORROR PERSPEKTIVE
-    setupCamera() {
-        console.log("📹 Positioniere Horror-Kamera...");
-        
-        // Weitwinkel-Kamera für DRAMATISCHEN Effekt
-        this.camera = new THREE.PerspectiveCamera(
-            90,                                    // BREITES FOV für Angst-Effekt
-            window.innerWidth / window.innerHeight, // Seitenverhältnis
-            0.01,                                  // SEHR NAH für Intensität
-            10000                                  // SEHR WEIT für Riesigkeit
-        );
-        
-        // DRAMA-KAMERA: Von unten nach oben blickend (macht alles RIESIG)
-        this.camera.position.set(0, -20, 15);   // Tief unten positioniert
-        this.camera.lookAt(0, 0, 0);            // Blickt nach oben zum schwarzen Loch
-        
-        console.log("✅ Horror-Kamera bereit - Weitwinkel für maximale Wirkung!");
-    }
-
-    // PERFEKTE HORROR-BALANCE: Sichtbar aber BEDROHLICH
-    setupLighting() {
-        console.log("💡 Erstelle BALANCE zwischen Sichtbarkeit und Horror...");
-        
-        // MINIMALE Ambient-Beleuchtung - nur damit es nicht komplett verschwindet
-        const ambientLight = new THREE.AmbientLight(0x1a0033, 0.12); // Sehr schwach, dunkles Lila
-        this.scene.add(ambientLight);
-        
-        // SUBTILES UNTEN-LICHT - nur gerade genug für Sichtbarkeit
-        const bottomLight = new THREE.DirectionalLight(0x440088, 0.3); // Gedämpftes Lila
-        bottomLight.position.set(0, -80, 10); // Von unten-schräg
-        bottomLight.target.position.set(0, -10, 0); // Zielt auf unteren Teil
-        this.scene.add(bottomLight);
-        this.scene.add(bottomLight.target);
-        
-        // DRAMATISCHES RIM-LIGHT - erzeugt UNHEIMLICHE Silhouette
-        const rimLight = new THREE.DirectionalLight(0x6600aa, 0.6); // Stärkeres Lila
-        rimLight.position.set(0, 20, -100); // Von hinten-oben
-        rimLight.target.position.set(0, 0, 0);
-        this.scene.add(rimLight);
-        this.scene.add(rimLight.target);
-        
-        // HORROR-SPOT von oben - DRAMATISCHER Schatten
-        const horrorSpot = new THREE.SpotLight(0x0088cc, 0.8, 250, Math.PI / 3, 0.5); // Breiter Kegel
-        horrorSpot.position.set(0, 100, 80); // Hoch oben
-        horrorSpot.target.position.set(0, 0, 0); // Zielt ins Zentrum
-        horrorSpot.castShadow = true;
-        // Schatten-Qualität für DRAMATIK
-        horrorSpot.shadow.mapSize.width = 2048;
-        horrorSpot.shadow.mapSize.height = 2048;
-        this.scene.add(horrorSpot);
-        this.scene.add(horrorSpot.target);
-        
-        // BEDROHLICHES SEITENLICHT (nur eins, asymmetrisch für Unruhe)
-        const threatLight = new THREE.PointLight(0xaa0044, 0.4, 100); // Rötliches Licht
-        threatLight.position.set(-60, 10, 50); // Links-seitlich
-        this.scene.add(threatLight);
-        
-        console.log("✅ HORROR-BALANCE erreicht - Sichtbar aber MAXIMAL bedrohlich!");
-    }
-
-    // DEBUG: Datei-Zugriff testen
-    async debugFileAccess() {
-        const testPaths = [
-            '../../blender/need_some_space/need_some_space.glb',
-            '/mywebsite/blender/need_some_space/need_some_space.glb'
-        ];
-        
-        console.log("🔍 Debug: Teste Datei-Zugriff...");
-        
-        for (const path of testPaths) {
-            try {
-                const response = await fetch(path, { method: 'HEAD' });
-                console.log(`✅ ${path}: Status ${response.status} (${response.statusText})`);
-                if (response.ok) {
-                    console.log(`📊 Dateigröße: ${response.headers.get('content-length')} bytes`);
-                }
-            } catch (error) {
-                console.log(`❌ ${path}: ${error.message}`);
-            }
-        }
-    }
-
-    // FALLBACK-PFADE wenn Hauptpfad fehlschlägt
-    async tryFallbackPaths() {
-        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-        
-        let fallbackPaths;
-        
-        if (isLocal) {
-            // Lokale Fallback-Pfade
-            fallbackPaths = [
-                '../../blender/need_some_space/need_some_space.glb',        // Standard relativ
-                '../../../blender/need_some_space/need_some_space.glb',     // Eine Ebene höher
-                '/blender/need_some_space/need_some_space.glb',             // Root absolut
-                'http://localhost:8000/blender/need_some_space/need_some_space.glb', // Vollständige lokale URL
-                './../../blender/need_some_space/need_some_space.glb',      // Mit ./
-                'blender/need_some_space/need_some_space.glb'               // Vom aktuellen Ordner
-            ];
-        } else {
-            // GitHub Pages Fallback-Pfade
-            fallbackPaths = [
-                // Cache-Busting URL (Timestamp um Cache zu umgehen)
-                `https://patrickwwewe.github.io/mywebsite/blender/need_some_space/need_some_space.glb?v=${Date.now()}`,
-                // GitHub Pages spezifische Pfade
-                '../../blender/need_some_space/need_some_space.glb',        // Standard relativ
-                '/mywebsite/blender/need_some_space/need_some_space.glb',   // GitHub Pages absolut
-                './../../blender/need_some_space/need_some_space.glb',      // Mit ./
-                '../../../blender/need_some_space/need_some_space.glb',     // Eine Ebene höher
-                'blender/need_some_space/need_some_space.glb',              // Vom aktuellen Ordner
-                '/blender/need_some_space/need_some_space.glb',             // Root absolut
-                'https://patrickwwewe.github.io/mywebsite/blender/need_some_space/need_some_space.glb', // Vollständige URL
-                // Zusätzliche GitHub Pages Varianten
-                window.location.origin + window.location.pathname.replace('/pages/play/01_index.html', '') + '/blender/need_some_space/need_some_space.glb'
-            ];
-        }
-        
-        for (const path of fallbackPaths) {
-            try {
-                console.log("🔄 Versuche Fallback-Pfad:", path);
-                this.updateLoadingText(`Versuche alternativen Pfad: ${path}`);
-                
-                const result = await new Promise((resolve, reject) => {
-                    const loader = new THREE.GLTFLoader();
-                    loader.load(
-                        path, 
-                        resolve, 
-                        // Progress callback
-                        (progress) => {
-                            console.log(`📊 Fallback Loading ${path}: ${(progress.loaded / progress.total * 100).toFixed(1)}%`);
-                        },
-                        // Error callback
-                        (error) => {
-                            console.log(`❌ Fallback Error für ${path}:`, error.message || error);
-                            reject(error);
-                        }
-                    );
-                });
-                
-                console.log("✅ Fallback erfolgreich:", path);
-                this.model = result.scene;
-                this.enhanceModelMaterials();
-                this.scene.add(this.model);
-                this.fitModelToView();
-                return result;
-                
-            } catch (error) {
-                console.log("❌ Fallback fehlgeschlagen:", path);
-                continue;
-            }
-        }
-        
-        throw new Error("Alle Fallback-Pfade fehlgeschlagen");
-    }
-
-    // PFAD-DETECTION für verschiedene Umgebungen
-    getModelPath() {
-        // Aktuelle URL analysieren
-        const currentUrl = window.location.href;
-        const isGitHubPages = currentUrl.includes('github.io') || currentUrl.includes('githubusercontent.com');
-        const isLocal = currentUrl.includes('file://') || currentUrl.includes('localhost') || currentUrl.includes('127.0.0.1');
-        
-        console.log("🌐 Umgebung erkannt:", {
-            url: currentUrl,
-            isGitHubPages,
-            isLocal,
-            hostname: window.location.hostname,
-            pathname: window.location.pathname,
-            protocol: window.location.protocol
-        });
-        
-        // Verschiedene Pfade für verschiedene Umgebungen
-        if (isGitHubPages) {
-            // GitHub Pages: Relativ vom aktuellen Pfad aus
-            // Aktuell: /mywebsite/pages/play/01_index.html
-            // Ziel:    /mywebsite/blender/need_some_space/need_some_space.glb
-            return '../../blender/need_some_space/need_some_space.glb';
-        } else if (isLocal) {
-            // Lokaler Pfad - teste mehrere Varianten für lokalen Server
-            const localPath = '../../blender/need_some_space/need_some_space.glb';
-            console.log("🏠 Lokaler Modus - verwende Pfad:", localPath);
-            return localPath;
-        } else {
-            // Fallback für andere Server
-            return '../../blender/need_some_space/need_some_space.glb';
-        }
-    }
-
-    // GLB-MODELL LADEN
-    async loadModel() {
-        console.log("📦 Lade GLB-Modell...");
-        
-        // Loading Text aktualisieren
-        this.updateLoadingText("Lade 3D-Modell...");
-        
-        // Debug: Prüfe ob GLB-Datei existiert
-        await this.debugFileAccess();
-        
-        return new Promise((resolve, reject) => {
-            // GLTF Loader erstellen
-            const loader = new THREE.GLTFLoader();
-            
-            // GLB-Datei laden mit robustem Pfad
-            const modelPath = this.getModelPath();
-            console.log("🔍 Versuche GLB zu laden von:", modelPath);
-            
-            loader.load(
-                modelPath,
-                
-                // Erfolg-Callback
-                (gltf) => {
-                    console.log("✅ GLB-Modell geladen!", gltf);
-                    
-                    // Modell zur Szene hinzufügen
-                    this.model = gltf.scene;
-                    
-                    // MATERIAL-OPTIMIERUNG für bessere Sichtbarkeit
-                    this.enhanceModelMaterials();
-                    
-                    this.scene.add(this.model);
-                    
-                    // Modell-Größe anpassen (falls nötig)
-                    this.fitModelToView();
-                    
-                    resolve(gltf);
-                },
-                
-                // Progress-Callback
-                (progress) => {
-                    const percent = (progress.loaded / progress.total * 100);
-                    console.log(`📊 Loading: ${percent.toFixed(1)}%`);
-                    this.updateProgress(percent);
-                },
-                
-                // Fehler-Callback mit Fallback
-                (error) => {
-                    console.error("❌ Fehler beim Laden von:", modelPath, error);
-                    
-                    // Fallback-Pfade versuchen
-                    this.tryFallbackPaths().then(resolve).catch(() => {
-                        const errorMsg = `GLB-Modell nicht gefunden. Versucht: ${modelPath}`;
-                        console.error("❌", errorMsg);
-                        reject(new Error(errorMsg));
-                    });
-                }
-            );
-        });
-    }
-
-    // MATERIAL-VERBESSERUNG für bessere Sichtbarkeit
-    enhanceModelMaterials() {
-        if (!this.model) return;
-        
-        this.model.traverse((child) => {
-            if (child.isMesh && child.material) {
-                const material = child.material;
-                
-                // SUBTILES Eigenleuchten - sichtbar aber NICHT hell
-                if (material.emissive) {
-                    // Minimales Eigenleuchten nur für Kontur-Sichtbarkeit
-                    material.emissive.setHex(0x110022); // Sehr dunkles Lila-Leuchten
-                    material.emissiveIntensity = 0.08; // Sehr schwach
-                }
-                
-                // Erhöhe Metallic/Roughness für interessante Reflexionen
-                if (material.metalness !== undefined) {
-                    material.metalness = 0.8; // Mehr metallic
-                }
-                if (material.roughness !== undefined) {
-                    material.roughness = 0.3; // Weniger rau = mehr Reflexion
-                }
-                
-                // Material soll Licht besser empfangen
-                material.needsUpdate = true;
-            }
-        });
-        
-        console.log("✅ Material-Enhancement aktiviert - bessere Sichtbarkeit!");
-    }
-
-    // HORROR-MODELL: RIESIG UND BEDROHLICH MACHEN
-    fitModelToView() {
-        if (!this.model) return;
-        
-        // Bounding Box berechnen
-        const box = new THREE.Box3().setFromObject(this.model);
-        const size = box.getSize(new THREE.Vector3()).length();
-        const center = box.getCenter(new THREE.Vector3());
-        
-        // Modell zentrieren
-        this.model.position.x += (this.model.position.x - center.x);
-        this.model.position.y += (this.model.position.y - center.y);
-        this.model.position.z += (this.model.position.z - center.z);
-        
-        // HORROR-EFFEKT: Modell RIESIG machen!
-        const HORROR_SCALE = 8.0; // 8x größer = GIGANTISCH!
-        this.model.scale.set(HORROR_SCALE, HORROR_SCALE, HORROR_SCALE);
-        
-        // Modell etwas nach oben verschieben für BEDROHLICHE Wirkung
-        this.model.position.y += 15;
-        
-        // KAMERA BLEIBT UNTEN - macht das schwarze Loch ÜBERWÄLTIGEND
-        // (Kamera-Position wird NICHT verändert - bleibt bei -20, 15)
-        
-        console.log("✅ HORROR-MODELL: 8x vergrößert und bedrohlich positioniert!");
-        console.log(`🌌 Schwarzes Loch Größe: ${size * HORROR_SCALE} Einheiten`);
-    }
-
-    // HORROR GAME LOOP - BEDROHLICHE ANIMATION
-    startGameLoop() {
-        console.log("🔄 Starte HORROR Game Loop...");
-        
-        let time = 0; // Für Horror-Effekte
-        
-        const animate = () => {
-            requestAnimationFrame(animate);
-            time += 0.016; // ~60fps timing
-            
-            if (this.model && this.isLoaded) {
-                // LANGSAME, UNHEIMLICHE Rotation
-                this.model.rotation.y += 0.002; // Noch langsamer für mehr SPANNUNG
-                
-                // BEDROHLICHES Pulsieren - unregelmäßiger
-                const pulse = Math.sin(time * 0.3) * 0.15 + 1.0; // Langsameres, stärkeres Pulsieren
-                this.model.scale.setScalar(8.0 * pulse);
-                
-                // VERSTÖRENDES Kamera-Wackeln
-                this.camera.position.x = Math.sin(time * 0.08) * 0.8;
-                this.camera.position.z = 15 + Math.cos(time * 0.12) * 1.5;
-                this.camera.position.y = -20 + Math.sin(time * 0.05) * 0.5; // Leichtes Auf/Ab
-                
-                // HORROR-EFFEKT: Gelegentlich "Atmung" der Beleuchtung
-                const breathe = Math.sin(time * 0.2) * 0.1 + 0.9; // 0.8 bis 1.0
-                this.scene.traverse((object) => {
-                    if (object.isLight && object.type !== 'AmbientLight') {
-                        object.intensity *= breathe; // Lichter "atmen"
+            const n=Number(localStorage.getItem(progressKey));
+            if(Number.isFinite(n)&&n>0) this.best=n;
+        } catch { /* Scores remain available for this session. */ }
+        this.setupScene();
+        this.bindControls();
+        this.resize();
+        this.dock();
+        $('loadingOverlay').hidden=true;
+        $('gameUI').hidden=false;
+        this.frame=now=>{
+            const dt=clamp((now-this.last)/1000,0,.1);
+            this.last=now;
+            if (!document.hidden && !$('panel').open) {
+                this.clock+=dt;
+                if(dt>.048 && this.limit>505000) {
+                    if(++this.slow>=14) {
+                        this.limit*=.68;
+                        this.slow=0;
+                        this.resize();
                     }
-                });
-                
-                // KAMERA BLICKT IMMER ZUM SCHWARZEN LOCH (leicht versetzt für Unruhe)
-                const lookOffset = Math.sin(time * 0.1) * 2;
-                this.camera.lookAt(lookOffset, 0, 0);
+                } else this.slow=Math.max(0,this.slow-1);
+                this.render(dt);
             }
-            
-            // Alles rendern
-            this.renderer.render(this.scene, this.camera);
+            requestAnimationFrame(this.frame);
         };
-        
-        animate();
-        console.log("✅ HORROR Game Loop gestartet - Pulsierend und bedrohlich!");
+        requestAnimationFrame(this.frame);
     }
 
-    // UI UPDATES
-    updateLoadingText(text) {
-        const element = document.getElementById('loadingText');
-        if (element) {
-            element.textContent = text;
-        }
+    setupScene() {
+        const scene=this.scene;
+        const sky=new T.HemisphereLight(0x9cbaff,0x555880,.56);
+        const key=new T.DirectionalLight(0xffc28e,1.21);
+        key.position.set(-88,115,-170);
+        const fill=new T.DirectionalLight(0xbde5ff,.46);
+        fill.position.set(6,14,9);
+        const deckLight=new T.PointLight(0x55ddff,.95,13);
+        deckLight.position.set(0,4,-3);
+        scene.add(sky,key,fill,deckLight);
+        this.updateSky=createBlackHole(T,scene,ok=>{
+            canvas.dataset.model=ok?'ready':'fallback';
+            if(!ok) this.toast('Sternenmodell nicht erreichbar · Ersatzhimmel aktiv');
+        });
+        this.worlds=createWorlds(T);
+        this.station=createStation(T);
+        this.ship=createStarship(T);
+        scene.add(this.worlds,this.station,this.ship);
+        this.course=createCourse(T,scene);
+        this.rocks=createBelt(T,scene);
+        this.dust=createFlightDust(T,scene);
+        this.planets=this.worlds.children.map(group=>({position:group.position,radius:group.scale.x}));
+        // Ground contact and a local engine wash on the launch pad.
+        const patch=document.createElement('canvas');
+        patch.width=patch.height=128;
+        const c=patch.getContext('2d');
+        const g=c.createRadialGradient(64,64,0,64,64,64);
+        g.addColorStop(0,'#000e');g.addColorStop(.52,'#0009');g.addColorStop(1,'#0000');
+        c.fillStyle=g;c.fillRect(0,0,128,128);
+        this.shadow=new T.Mesh(new T.PlaneGeometry(7,8),new T.MeshBasicMaterial({
+            map:new T.CanvasTexture(patch),transparent:true,depthWrite:false
+        }));
+        this.shadow.rotation.x=-Math.PI/2;
+        this.shadow.position.set(0,.026,-6);
+        scene.add(this.shadow);
     }
 
-    updateProgress(percent) {
-        const bar = document.getElementById('loadingBar');
-        if (bar) {
-            bar.style.width = `${percent}%`;
-        }
-    }
-
-    hideLoadingScreen() {
-        const overlay = document.getElementById('loadingOverlay');
-        if (overlay) {
-            overlay.style.opacity = '0';
-            setTimeout(() => {
-                overlay.style.display = 'none';
-            }, 500);
-        }
-    }
-
-    showError(message) {
-        const errorDisplay = document.getElementById('errorDisplay');
-        if (errorDisplay) {
-            errorDisplay.textContent = message;
-            errorDisplay.style.display = 'block';
-        }
-    }
-
-    // FENSTER-RESIZE BEHANDELN - mit Pixel Ratio Update
-    handleResize() {
-        if (!this.camera || !this.renderer) return;
-        
-        // Kamera-Aspect aktualisieren
-        this.camera.aspect = window.innerWidth / window.innerHeight;
+    resize() {
+        const w=innerWidth,h=innerHeight;
+        this.camera.aspect=w/h;
+        this.camera.fov=this.baseFov=w<h ? 78 : 66;
         this.camera.updateProjectionMatrix();
-        
-        // ULTRA-HOCHAUFLÖSENDER Resize - dynamisch skaliert
-        const baseWidth = window.innerWidth;
-        const baseHeight = window.innerHeight;
-        
-        // EXTREME Scale - eliminiert alle sichtbaren Unterschiede
-        let renderScale;
-        if (baseWidth > 2500) renderScale = 6.0; // Extrem reingezoomt = 6x Auflösung
-        else if (baseWidth > 2000) renderScale = 5.0; // Sehr reingezoomt = 5x Auflösung
-        else if (baseWidth > 1500) renderScale = 4.0; // Mittel reingezoomt = 4x Auflösung
-        else if (baseWidth > 1000) renderScale = 3.5; // Normal = 3.5x Auflösung
-        else if (baseWidth > 800) renderScale = 3.0; // Leicht rausgezoomt = 3x Auflösung
-        else renderScale = 2.5; // Stark rausgezoomt = 2.5x Auflösung
-        
-        const renderWidth = Math.floor(baseWidth * renderScale);
-        const renderHeight = Math.floor(baseHeight * renderScale);
-        
-        // Renderer auf Ultra-Auflösung
-        this.renderer.setPixelRatio(1.0);
-        this.renderer.setSize(renderWidth, renderHeight, false);
-        
-        // Canvas DOM-Größe
-        this.renderer.domElement.style.width = baseWidth + 'px';
-        this.renderer.domElement.style.height = baseHeight + 'px';
-        
-        console.log(`🔄 Ultra-Resize: Render ${renderWidth}x${renderHeight} → Display ${baseWidth}x${baseHeight} (${renderScale}x)`);
+        this.renderer.setPixelRatio(Math.min(2,devicePixelRatio,Math.sqrt(this.limit/(w*h))));
+        this.renderer.setSize(w,h,false);
+    }
+
+    changeMode(mode) {
+        this.mode=document.body.dataset.mode=mode;
+        $('deck').hidden=mode!=='deck';
+        $('flight').hidden=mode!=='flight';
+        $('orbit').hidden=mode!=='orbit';
+        $('observe').hidden=mode!=='deck'&&mode!=='orbit';
+        $('observe').setAttribute('aria-pressed',String(mode==='orbit'));
+        $('up').hidden=mode==='lift';
+        text('up',mode==='deck'?'Springen':'Steigen');
+        $('boost').hidden=$('down').hidden=mode!=='flight';
+        $('waypoint').hidden=mode!=='flight';
+        $('toast').hidden=true;
+        this.clearInput();
+        this.setCamera(false);
+        this.ship.visible=this.station.visible=mode!=='orbit';
+    }
+
+    dock() {
+        this.changeMode('deck');
+        this.ship.position.set(0,.86,-6);
+        this.ship.rotation.set(0,0,0);
+        this.position.set(0,2.1,10);
+        this.velocity.set(0,0,0);
+        this.pitch=.025;
+        this.yaw=this.roll=this.elapsed=this.legTime=this.liftTime=0;
+        this.gate=0;
+        this.shield=0;
+        this.course.locate(-1);
+        this.shadow.visible=true;
+        this.shadow.material.opacity=1;
+        this.updateSpeedEffect();
+        this.lock(false);
+        $('steps').replaceChildren();
+        text('phase','Station E-01');
+        text('levelValue','Startdeck');
+        $('impact').style.opacity=0;
+        this.render(0);
+    }
+
+    observe() {
+        if(this.mode==='orbit') return this.dock();
+        if(this.mode!=='deck') return;
+        this.changeMode('orbit');
+        this.shadow.visible=false;
+        this.pitch=-.84;
+        this.yaw=0;
+        this.distance=435;
+        text('phase','Observatorium');
+        text('levelValue','Galaxieansicht');
+        this.toast('Ziehen zum Drehen · + und − zum Zoomen');
+    }
+
+    orbit(dt) {
+        if(!reduced.matches) this.yaw+=dt*.025;
+        this.camera.position.setFromSphericalCoords(this.distance,Math.PI*.5-this.pitch,this.yaw).add(this.core);
+        this.camera.lookAt(this.core);
+    }
+
+    launch() {
+        if(this.mode!=='deck') return;
+        this.changeMode('lift');
+        this.liftFrom=this.position.clone();
+        this.liftLook=new T.Quaternion().setFromEuler(new T.Euler(this.pitch,this.yaw,0,'YXZ'));
+        this.liftTime=0;
+        sound.play('launch');
+    }
+
+    lift(dt) {
+        this.liftTime+=dt;
+        const f=clamp(this.liftTime/1.6,0,1);
+        const u=reduced.matches?1:f*f*(3-2*f);
+        this.ship.position.y=.86+4.14*u;
+        this.shadow.material.opacity=1-u;
+        this.camera.position.lerpVectors(this.liftFrom,new T.Vector3(0,8.2,5.4),u);
+        this.camera.quaternion.slerpQuaternions(this.liftLook,new T.Quaternion().setFromEuler(new T.Euler(-.10,0,0)),u);
+        sound.setFlight(.85);
+        if(u>=1) this.beginLeg(0);
+    }
+
+    beginLeg(stage) {
+        // Keep thrust held during takeoff, but release all inputs on a restart.
+        const heldAtLift=this.mode==='lift' ? [...keys] : [];
+        this.changeMode('flight');
+        for (const code of heldAtLift) keys.add(code);
+        this.shadow.visible=false;
+        this.gate=targets.findIndex(t=>t.stage===stage);
+        this.position.set(...(targets[this.gate-1]?.point||BASE));
+        this.velocity.set(0,0,0);
+        this.roll=0;
+        this.elapsed=this.legTime;
+        this.shield=0;
+        this.selectGate();
+        this.lookAtGate(true);
+        this.ship.position.copy(this.position);
+        this.flightCamera(0);
+        const touch=matchMedia('(pointer:coarse)').matches;
+        this.toast(touch?'Stick nach vorn für Schub':'W für Schub · F für Zielhilfe',3.6);
+    }
+
+    selectGate() {
+        this.course.locate(this.gate);
+        const {stage,order}=targets[this.gate];
+        text('phase','Etappe '+split(stage)+' / '+split(legs.length-1));
+        text('levelValue',legs[stage].name);
+        $('steps').innerHTML=legs[stage].gates.map((_,i)=>'<i class="'+(i===order?'current':i<order?'done':'')+'"></i>').join('');
+    }
+
+    lookAtGate(snap,dt=0) {
+        this.direction.subVectors(this.course.hoop.position,this.position).normalize();
+        const yaw=Math.atan2(-this.direction.x,-this.direction.z);
+        const pitch=Math.asin(clamp(this.direction.y,-1,1));
+        const diff=yaw-this.yaw;
+        const blend=snap?1:1-Math.exp(-7*dt);
+        this.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*blend;
+        this.pitch+=(pitch-this.pitch)*blend;
+    }
+
+    lock(active) {
+        this.assist=active;
+        $('assist').setAttribute('aria-pressed',String(active));
+    }
+
+    setCamera(cockpit) {
+        this.cockpit=cockpit;
+        $('cockpit').hidden=!cockpit;
+        $('view').querySelector('span').textContent=cockpit?'Außen':'Cockpit';
+        this.ship.visible=!cockpit;
+    }
+
+    toast(msg,seconds=2.2) {
+        text('toast',msg);
+        $('toast').hidden=false;
+        this.until=this.clock+seconds;
+    }
+
+    steer(dx,dy) {
+        if (this.mode==='lift'||$('panel').open) return;
+        if(this.assist && (dx||dy)) this.lock(false);
+        this.yaw-=dx;
+        this.pitch=clamp(this.pitch-dy,-1.52,1.52);
+    }
+
+    walk(dt,forward,strafe,boost) {
+        const speed=(boost?9.8:5.25)*dt/Math.max(1,Math.hypot(forward,strafe));
+        const x=this.position.x+speed*(strafe*Math.cos(this.yaw)-forward*Math.sin(this.yaw));
+        const z=this.position.z+speed*(-forward*Math.cos(this.yaw)-strafe*Math.sin(this.yaw));
+        // Walk around the parked ship and stay inside the railings.
+        if(Math.abs(x)>2.55 || Math.abs(z+6)>3.13) {
+            this.position.x=clamp(x,-11.45,11.45);
+            this.position.z=clamp(z,-14.5,14.5);
+        }
+        this.velocity.y-=17*dt;
+        this.position.y+=this.velocity.y*dt;
+        if(this.position.y<=2.1) {this.position.y=2.1;this.velocity.y=0;}
+        this.camera.position.copy(this.position);
+        this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ');
+        this.ship.position.y=.86+(reduced.matches?0:.05*Math.sin(this.clock*1.35));
+    }
+
+    updateSpeedEffect() {
+        const moving=this.mode==='flight' && !reduced.matches;
+        const speed=moving?this.velocity.length():0;
+        this.dust(this.velocity,clamp((speed-28)/47,0,1));
+        const fov=this.baseFov+clamp((speed-40)/35,0,1)*8;
+        if(Math.abs(this.camera.fov-fov)>.01) {
+            this.camera.fov=fov;
+            this.camera.updateProjectionMatrix();
+        }
+    }
+
+    flightCamera(dt) {
+        this.updateSpeedEffect();
+        this.rotation.set(this.pitch,this.yaw,this.roll,'YXZ');
+        this.ship.rotation.copy(this.rotation);
+        this.camera.rotation.set(this.pitch-(this.cockpit?0:.11),this.yaw,this.roll*.38,'YXZ');
+        if (this.cockpit) this.camera.position.copy(this.position);
+        else {
+            const zoom=innerWidth<innerHeight?15:11.4;
+            this.camera.position.set(0,3.2,zoom).applyEuler(this.rotation).add(this.position);
+        }
+        if(!reduced.matches && this.shield>0) this.camera.position.y+=Math.sin(this.clock*63)*.095*this.shield;
+        const p=this.course.hoop.position;
+        const distance=p.distanceTo(this.position);
+        this.camera.updateMatrixWorld();
+        const point=this.target.copy(p).project(this.camera);
+        const behind=point.z>1;
+        const u=point.x*(behind?-1:1),v=point.y*(behind?1:-1);
+        const x=u*innerWidth/2,y=v*innerHeight/2;
+        const k=Math.max(1,Math.abs(x)/(.5*innerWidth-68),Math.abs(y)/(.32*innerHeight));
+        const arrow=$('waypoint');
+        const outside=k>1||behind;
+        const sx=behind && Math.abs(x)<4 ? innerWidth*.78 : innerWidth*.5+x/k;
+        const sy=innerHeight*.5+y/k;
+        const offset=clamp(innerHeight*11/Math.max(1,distance),35,innerHeight*.17);
+        arrow.style.left=sx+'px';
+        arrow.style.top=clamp(sy-(outside?0:offset),80,innerHeight-62)+'px';
+        arrow.querySelector('span').style.transform='rotate('+(outside?Math.atan2(y,x)+Math.PI/2:Math.PI)+'rad)';
+        arrow.querySelector('em').textContent=(behind?'Wenden · ':'')+Math.round(distance)+' m';
+        text('speed',Math.round(this.velocity.length()).toString());
+        text('timer',fmt(this.elapsed));
+        text('altitude','Y '+this.position.y.toFixed(0)+' M');
+    }
+
+    fly(dt,drive,strafe,boost) {
+        this.elapsed+=dt;
+        this.shield=Math.max(0,this.shield-dt);
+        if(this.assist) this.lookAtGate(false,dt);
+        this.rotation.set(this.pitch,this.yaw,0,'YXZ');
+        this.forward.set(0,0,-1).applyEuler(this.rotation);
+        this.right.set(1,0,0).applyEuler(this.rotation);
+        const lift=+held('Space','up')-held('KeyC','ControlLeft','down');
+        const speed=boost?75:38;
+        this.direction.copy(this.forward).multiplyScalar(drive).addScaledVector(this.right,strafe);
+        this.direction.y+=lift;
+        this.direction.clampLength(0,1).multiplyScalar(speed);
+        this.roll+=(-.28*strafe-this.roll)*(1-Math.exp(-6*dt));
+        const range=this.position.distanceTo(this.core);
+        // Flight computer damps inertia. Gravity increases sharply close to the shadow.
+        this.velocity.lerp(this.direction,1-Math.exp(-4.8*dt));
+        this.direction.subVectors(this.core,this.position).normalize();
+        this.velocity.addScaledVector(this.direction,dt*148000/Math.max(1,range*range));
+        this.previous.copy(this.position);
+        this.position.addScaledVector(this.velocity,dt);
+        const coreDistance=this.position.distanceTo(this.core);
+        if(coreDistance<=RADIUS+2) return this.pause('core');
+        if(coreDistance>1200) return this.pause('lost');
+        for (const body of this.planets) {
+            if(this.position.distanceToSquared(body.position)<(body.radius+4)**2) return this.pause('lost');
+        }
+        if(Math.abs(this.position.x)<16 && Math.abs(this.position.z)<16 && this.position.y<3 && this.position.y>-5) {
+            this.position.y=this.previous.y>0 ? 3 : -5;
+            this.velocity.y=0;
+        }
+        for(const rock of this.rocks) {
+            if(this.position.distanceToSquared(rock.position)>(rock.radius+1.6)**2) continue;
+            const n=this.direction.subVectors(this.position,rock.position).normalize();
+            this.position.copy(rock.position).addScaledVector(n,rock.radius+1.7);
+            this.velocity.reflect(n).multiplyScalar(.58);
+            if(!this.shield) { this.shield=.65; sound.play('crash'); this.toast('Asteroidenkontakt · Schutzfeld aktiv'); }
+        }
+        this.ship.position.copy(this.position);
+        if (crossesGate(this.previous,this.position,this.course.hoop.position,this.course.normal)) {
+            this.course.passed();
+            this.gate++;
+            if(this.gate===targets.length) {
+                this.gate--;
+                this.best=Math.min(this.best||this.elapsed,this.elapsed);
+                try { localStorage.setItem(progressKey,String(this.best)); } catch {}
+                sound.play('win');
+                return this.pause('win');
+            }
+            if(targets[this.gate].order===0) {
+                this.legTime=this.elapsed;
+                this.toast('Etappe geschafft · Kontrollpunkt gespeichert');
+            } else this.toast('Tor '+this.gate+' / '+targets.length+' passiert',1.25);
+            sound.play('collect');
+            this.selectGate();
+        }
+        this.flightCamera(dt);
+        $('impact').style.opacity=String(Math.max(this.shield,clamp((87-coreDistance)/33,0,1)));
+        sound.setFlight(Math.min(1,this.velocity.length()/65));
+    }
+
+    render(dt) {
+        const drive=+held('KeyW')-held('KeyS')-axes.y;
+        const strafe=+held('KeyD')-held('KeyA')+axes.x;
+        const boost=held('ShiftLeft','ShiftRight','boost');
+        if(this.clock>this.until) $('toast').hidden=true;
+        this.steer((+held('ArrowRight')-held('ArrowLeft'))*dt*1.77,(+held('ArrowDown')-held('ArrowUp'))*dt*1.37);
+        if(this.mode==='deck') this.walk(dt,drive,strafe,boost);
+        else if(this.mode==='orbit') this.orbit(dt);
+        else if(this.mode==='lift') this.lift(dt);
+        else this.fly(dt,drive,strafe,boost);
+        const t=reduced.matches?0:this.clock;
+        this.ship.userData.animate(t,this.mode==='lift'?1:this.mode==='deck'?.01:Math.min(1,this.velocity.length()/40),boost && this.mode==='flight' && drive>0);
+        this.updateSky(this.camera,t);
+        this.worlds.userData.animate(t);
+        this.course.update(t,dt);
+        this.renderer.render(this.scene,this.camera);
+    }
+
+    clearInput() {
+        keys.clear();
+        axes.x=axes.y=0;
+        $('pad').firstElementChild.style.transform='';
+        document.querySelectorAll('.active').forEach(el=>el.classList.remove('active'));
+        sound.setFlight(0);
+    }
+
+    pause(reason='menu') {
+        if($('panel').open) return;
+        this.clearInput();
+        this.reason=reason;
+        const flying=this.mode==='flight';
+        $('restart').hidden=!flying || reason==='win';
+        $('home').hidden=this.mode==='deck'||reason==='win';
+        const descriptions={
+            orbit:['Galaxieansicht','Ziehe mit der Maus oder dem Finger über den Himmel, um die Galaxie zu drehen. Mit dem Mausrad oder den Tasten + und − änderst du die Entfernung.'],
+            deck:['An Bord der E-01','Erkunde das Startdeck mit WASD. Ziehe mit der Maus, um dich umzusehen. Mit Shift sprintest du, mit der Leertaste springst du.','Starte mit E oder „Abheben“. Fliege durch zwölf leuchtende Tore und kehre zur Station zurück.'],
+            flight:['Flug pausiert','W und S geben Schub vorwärts und rückwärts. A und D bewegen dich seitwärts. Mit der Maus ziehen oder mit den Pfeiltasten lenken. Leertaste steigt, C sinkt, Shift beschleunigt.','Mit F richtet sich der Bug auf das nächste Tor aus. Gib weiter Schub. V wechselt zwischen Cockpit und Außenansicht.'],
+            core:['Vom Kern erfasst','Der Sog hat dein Schiff über den Ereignishorizont gezogen. Bleib beim nächsten Versuch weiter vom Kern entfernt.'],
+            lost:['Flugzone verlassen','Du bist zu weit von der Route abgekommen. Am letzten Kontrollpunkt kannst du wieder einsteigen.'],
+            win:['Heimkehr','Du hast alle zwölf Tore passiert und die Station erreicht.','Flugzeit '+fmt(this.elapsed)+' s · Bestzeit '+fmt(this.best)+' s']
+        };
+        const items=descriptions[reason==='menu'?(flying?'flight':this.mode==='orbit'?'orbit':'deck'):reason];
+        text('heading',items[0]);
+        $('message').replaceChildren();
+        const lines=items.slice(1);
+        if(reason==='menu' && this.mode!=='orbit' && matchMedia('(pointer:coarse)').matches) {
+            lines[0]='Steuere links mit dem Stick und ziehe rechts zum Umsehen. Im Flug kannst du die Zielhilfe einschalten und mit dem Stick nach vorn Schub geben.';
+        }
+        if(reason==='menu'&&this.best) lines.push('Persönliche Bestzeit · '+fmt(this.best)+' s');
+        for(const line of lines) {
+            const p=document.createElement('p');
+            p.textContent=line;
+            $('message').append(p);
+        }
+        $('resume').hidden=reason==='core'||reason==='lost';
+        text('resume',reason==='win'?'Zurück zum Startdeck':'Weiterspielen');
+        if(reason==='core'||reason==='lost') sound.play('crash');
+        $('panel').showModal();
+    }
+
+    bindControls() {
+        $('launch').onclick=()=>this.launch();
+        $('observe').onclick=$('return').onclick=()=>this.observe();
+        const zoom=factor=>this.distance=clamp(this.distance*factor,95,900);
+        $('closer').onclick=()=>zoom(.8);
+        $('farther').onclick=()=>zoom(1.25);
+        canvas.onwheel=e=>{if(this.mode==='orbit') zoom(e.deltaY>0?1.12:.9);};
+        $('menu').onclick=()=>this.pause();
+        $('home').onclick=()=>{$('panel').close();this.dock();};
+        $('restart').onclick=()=>{$('panel').close();this.beginLeg(targets[this.gate].stage);};
+        $('resume').onclick=()=>{
+            $('panel').close();
+            if(this.reason==='win') this.dock();
+        };
+        $('panel').oncancel=e=>{
+            e.preventDefault();
+            if(this.reason==='menu') $('resume').click();
+            else $('home').click();
+        };
+        $('assist').onclick=()=>this.lock(!this.assist);
+        $('view').onclick=()=>this.setCamera(!this.cockpit);
+        $('audio').onclick=()=>{
+            sound.setEnabled(!sound.enabled);
+            const label=sound.enabled?'Ton ausschalten':'Ton einschalten';
+            $('audio').title=label;
+            $('audio').setAttribute('aria-label',label);
+            $('wave').setAttribute('d',sound.enabled?'M16 9q2 3 0 6m3-9q5 6 0 12':'M17 10l5 5m0-5-5 5');
+            sound.play('click');
+        };
+        $('fullscreen').hidden=!document.fullscreenEnabled;
+        $('fullscreen').onclick=async()=>{
+            try {
+                if(document.fullscreenElement) await document.exitFullscreen();
+                else await document.documentElement.requestFullscreen();
+            } catch { $('fullscreen').hidden=true; }
+        };
+        const jump=()=>{
+            if(this.mode==='deck'&&this.position.y<=2.101) this.velocity.y=6.9;
+        };
+        window.addEventListener('keydown',e=>{
+            if(e.ctrlKey||e.altKey||e.metaKey||$('panel').open) return;
+            if(e.code==='Escape') {
+                e.preventDefault();
+                if(!e.repeat) this.pause();
+                return;
+            }
+            if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
+            keys.add(e.code);
+            if(e.repeat) return;
+            if(e.code==='Space') jump();
+            if(e.code==='KeyE') this.launch();
+            if(e.code==='KeyG') this.observe();
+            if(this.mode==='orbit' && ['+','-'].includes(e.key)) zoom(e.key==='+'?.8:1.25);
+            if(this.mode==='flight') {
+                if(e.code==='KeyF') $('assist').click();
+                if(e.code==='KeyV') $('view').click();
+                if(e.code==='KeyR') this.beginLeg(targets[this.gate].stage);
+            }
+        });
+        window.addEventListener('keyup',e=>keys.delete(e.code));
+        let drag;
+        canvas.onpointerdown=e=>{
+            if(drag||e.button!==0) return;
+            canvas.setPointerCapture(e.pointerId);
+            drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+        };
+        canvas.onpointermove=e=>{
+            if(drag?.id!==e.pointerId) return;
+            const scale=e.pointerType==='mouse'?.004:.006;
+            this.steer((e.clientX-drag.x)*scale,(e.clientY-drag.y)*scale);
+            drag.x=e.clientX;drag.y=e.clientY;
+        };
+        canvas.onlostpointercapture=()=>{drag=null;};
+        const pad=$('pad');
+        const joystick=e=>{
+            if(!pad.hasPointerCapture(e.pointerId)) return;
+            const box=pad.getBoundingClientRect();
+            const r=box.width*.34;
+            const x=(e.clientX-box.left-box.width/2)/r,y=(e.clientY-box.top-box.height/2)/r;
+            const k=Math.max(1,Math.hypot(x,y));
+            axes.x=x/k;axes.y=y/k;
+            pad.firstElementChild.style.transform='translate('+axes.x*r+'px,'+axes.y*r+'px)';
+        };
+        pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);joystick(e);};
+        pad.onpointermove=joystick;
+        pad.onlostpointercapture=()=>{axes.x=axes.y=0;pad.firstElementChild.style.transform='';};
+        for(const id of ['up','down','boost']) {
+            const el=$(id);
+            el.onpointerdown=e=>{
+                el.setPointerCapture(e.pointerId);
+                el.classList.add('active');
+                keys.add(id);
+                if(id==='up') jump();
+            };
+            el.onlostpointercapture=()=>{keys.delete(id);el.classList.remove('active');};
+            el.oncontextmenu=e=>e.preventDefault();
+        }
+        const suspend=()=>{
+            this.clearInput();
+            drag=null;
+            if(this.mode!=='deck') this.pause();
+        };
+        window.addEventListener('blur',suspend);
+        window.addEventListener('resize',()=>this.resize());
+        document.addEventListener('visibilitychange',()=>{
+            if(document.hidden) suspend();
+            sound.setHidden(document.hidden);
+        });
+        canvas.addEventListener('webglcontextlost',e=>{
+            e.preventDefault();
+            suspend();
+            $('loadingOverlay').hidden=false;
+            text('status','Grafikverbindung unterbrochen. Die Szene wird wiederhergestellt.');
+        });
+        canvas.addEventListener('webglcontextrestored',()=>{this.resize();$('loadingOverlay').hidden=true;});
     }
 }
 
-/* ========================================== */
-/* 🎓 WAS MACHT DIESE DATEI?                 */
-/* ========================================== */
-
-/*
-ZUSAMMENFASSUNG:
-
-1. ERSTELLT 3D-SZENE:
-   - Schwarzer Hintergrund
-   - Kamera optimal positioniert
-   - Beleuchtung für gute Sicht
-
-2. LÄDT GLB-MODELL:
-   - Von deinem blender/ Ordner
-   - Mit Fortschrittsanzeige
-   - Fehlerbehandlung
-
-3. ZEIGT MODELL AN:
-   - Zentriert und optimal skaliert
-   - Dreht sich langsam (optional)
-   - Läuft in Game Loop
-
-4. UI INTEGRATION:
-   - Versteckt Loading Screen
-   - Zeigt Fehler an
-   - Responsive bei Resize
-*/
+try {
+    new GameEngine();
+} catch(error) {
+    console.error(error);
+    text('status','Die 3D-Welt benötigt WebGL. Prüfe die Grafikbeschleunigung oder öffne das Physiklabor.');
+}
