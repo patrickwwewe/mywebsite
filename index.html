@@ -27,6 +27,7 @@
 
 <html lang="de"> <!-- Deutsche Sprache für Screenreader und SEO -->
   <head>
+  <link rel="icon" href="data:,">
     <!-- ================================================================
                            META-INFORMATIONEN
          ================================================================
@@ -69,6 +70,9 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <a class="game-shortcut" href="pages/play/01_index.html" aria-label="Space Adventure direkt spielen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg> Space Adventure
+    </a>
 
     <!-- HUD is hidden on load; settings are applied programmatically so users cannot change them -->
     <div class="hud" aria-hidden="true">

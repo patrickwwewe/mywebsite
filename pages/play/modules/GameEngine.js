@@ -1,492 +1,563 @@
-import { Universe } from './Cosmos.js';
 import { Sound } from './Sound.js';
-import { DT, missions, trace } from './Orbit.js';
-import { drawFlight, seconds, ship } from './Flight.js';
-import { experiments } from './Lab.js';
+import { createStarship } from './Starship.js';
+import { createStation } from './Station.js';
+import { createWorlds } from './Worlds.js';
+import { CENTER, RADIUS, createBlackHole } from './BlackHole.js';
+import { BASE, createCourse, createBelt, createFlightDust, targets, legs, crossesGate } from './Course.js';
 
-const $ = id => document.getElementById(id);
-const field = $('field'), ctx = field.getContext('2d');
-const modal = document.querySelector('dialog');
-const universe = new Universe($('cosmos'));
-const sound = new Sound();
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const ranges = [$('a'), $('b')], keys = {};
-const number = i => String(i + 1).padStart(2,'0');
-const icon = (id, flip=false) => `<svg aria-hidden="true" class="${flip?'flip':''}"><use href="#${id}"/></svg>`;
-const text = (el,s) => { if (el.textContent !== s) el.textContent = s; };
-const signals = mask => mask.toString(2).split('1').length - 1;
-const storageKey = 'space-adventure.event-horizon.v1';
-let best = [];
-try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (Array.isArray(saved)) best = missions.map((_,i) => Number.isInteger(saved[i]) && saved[i]>0 ? saved[i] : 0);
-} catch { /* Storage is optional in private browsing. */ }
+const T=window.THREE;
+const $=id=>document.getElementById(id);
+const canvas=$('gameCanvas');
+const sound=new Sound();
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const fmt=x=>x.toFixed(1).replace('.',',');
+const split=v=>String(v+1).padStart(2,'0');
+const text=(id,value)=>{ if($(id).textContent!==value) $(id).textContent=value; };
+const keys=new Set();
+const axes={x:0,y:0};
+const held=(...codes)=>codes.some(k=>keys.has(k));
+const progressKey='space-adventure.3d.v1';
 
-let vertical = false;
-let view = 'home', index = 0, running = false, started = false, finished = false;
-let path, frame, lastPath, elapsed, attempts, effects, simulation;
-let time = 0, previous = 0, resultTime = null, controls = [], jumpStart = null;
-const aim = [
-    {label:'Winkel', min:-85, max:85, step:1, unit:'°'},
-    {label:'Schub', min:20, max:100, step:1, unit:' %'}
-];
-const isLander = () => view === 'lab' && !experiments[index].controls;
-const completed = () => best.filter(Boolean).length;
-const nextMission = () => completed() === missions.length ? 0 : completed();
-
-function progress() {
-    text($('completed'), completed() + ' / ' + missions.length);
-    $('progress').innerHTML = missions.map((_,i) => `<i class="${best[i]?'done':''}"></i>`).join('');
-    text($('start').querySelector('span'), nextMission() ? 'Weiterspielen' : 'Spiel starten');
-}
-
-function releaseKeys() {
-    for (const key of Object.keys(keys)) keys[key]=false;
-    document.querySelectorAll('.firing').forEach(el => el.classList.remove('firing'));
-    sound.setFlight(0);
-}
-
-function setView(name) {
-    modal.close();
-    releaseKeys();
-    running = started = finished = false;
-    resultTime = jumpStart = null;
-    simulation = null;
-    document.body.dataset.view = view = name;
-    $('home').hidden = name !== 'home';
-    $('console').hidden = $('back').hidden = name === 'home';
-    $('notice').hidden = true;
-    window.scrollTo(0,0);
-    if (name==='home') progress();
-    else sizeField();
-}
-
-function sizeField() {
-    const {width,height} = $('stage').getBoundingClientRect();
-    if (!width || !height) return;
-    vertical = view==='flight' && height > width*1.04;
-    const w=vertical ? 640 : 1000, h=vertical ? 1000 : 640;
-    const scale = Math.min(width/w,height/h);
-    field.style.width = scale*w+'px';
-    field.style.height = scale*h+'px';
-    const ratio = Math.min(2.5,Math.max(1,scale*devicePixelRatio));
-    field.width = Math.round(ratio*w);
-    field.height = Math.round(ratio*h);
-    if (vertical) ctx.setTransform(0,-field.height/1000,field.width/640,0,0,field.height);
-    else ctx.setTransform(field.width/1000,0,0,field.height/640,0,0);
-}
-new ResizeObserver(sizeField).observe($('stage'));
-
-function notice(message='') {
-    text($('notice'),message);
-    $('notice').hidden = !message;
-}
-function setControls(specs) {
-    controls = specs || [];
-    $('ranges').hidden = !specs;
-    $('pilot').hidden = !!specs;
-    controls.forEach(({label,min,max,step,value},i) => {
-        const input = ranges[i];
-        text(input.parentNode.querySelector('span'), label);
-        input.setAttribute('aria-label', label);
-        Object.assign(input,{min,max,step,value});
-        input.disabled=false;
-    });
-}
-function readControls() {
-    return controls.map(({unit},i)=>{
-        const value = ranges[i].valueAsNumber;
-        const s = String(value).replace('.',',')+(/^[a-zA-Z]/.test(unit)?' ':'')+unit;
-        text(ranges[i].parentNode.querySelector('output'),s);
-        ranges[i].setAttribute('aria-valuetext',s);
-        return value;
-    });
-}
-
-function updateButton() {
-    const action = finished ? (view==='flight' && path.result==='win' ? 'Weiter' : 'Nochmal')
-        : running ? 'Pause' : started ? 'Fortsetzen' : view==='flight' ? 'Abflug' : 'Start';
-    $('go').innerHTML = icon(running?'pause':'play') + action;
-    ranges.forEach(input=>input.disabled = view==='flight' && started);
-    $('assist').disabled = view==='flight' && started;
-}
-
-function prepare() {
-    releaseKeys();
-    frame = elapsed = 0;
-    effects = [];
-    resultTime = jumpStart = null;
-    started = running = finished = false;
-    notice();
-    updateButton();
-}
-
-function plan() {
-    path = trace(missions[index],...readControls());
-    const ready = path.result==='win';
-    const count = missions[index].signals.length;
-    text($('telemetry'),ready ? 'Flugbahn passt · Bereit zum Start' :
-        `Signale auf Kurs  ${signals(path.points.at(-1).mask)} / ${count} · Tor verfehlt`);
-    text($('hint'),ready ? 'Die grüne Linie führt durch alle Signale ins Tor. Starte mit Abflug oder der Leertaste.'
-        : index===0 ? 'Erhöhe den Winkel, bis die Linie grün wird. Der Schub passt bereits.'
-        : 'Ziehe im Flugfeld zum Zielen. Verändere den Schub, um die Kurve anzupassen.');
-}
-function level(i) {
-    index = i;
-    const mission = missions[i];
-    setView('flight');
-    attempts=0;
-    lastPath=null;
-    $('sector').innerHTML = 'Mission '+number(i)+' / 06 '+icon('map');
-    text($('title'),mission.name);
-    text($('objective'),mission.signals.length===1 ? 'Sammle das goldene Signal und fliege ins türkise Tor.' :
-        `Sammle alle ${mission.signals.length} goldenen Signale und fliege ins türkise Tor.`);
-    setControls([{...aim[0],value:mission.angle},{...aim[1],value:mission.power}]);
-    text($('assist'),'Flughilfe');
-    prepare();
-    plan();
-}
-
-function experiment(i) {
-    index = i;
-    const lab = experiments[i];
-    setView('lab');
-    $('sector').innerHTML = 'Physiklabor / '+number(i)+' '+icon('map');
-    text($('title'),lab.name);
-    text($('objective'),lab.goal);
-    text($('hint'),lab.hint);
-    text($('assist'),'Experimente');
-    setControls(lab.controls);
-    prepare();
-    simulation=lab.create(...readControls());
-    if (!isLander() && !reduced.matches) toggle();
-}
-
-function reset() {
-    prepare();
-    if (view==='flight') {
-        plan();
-    } else {
-        if (isLander()) simulation.reset();
-        else simulation=experiments[index].create(...readControls());
+class GameEngine {
+    constructor() {
+        this.scene=new T.Scene();
+        this.camera=new T.PerspectiveCamera(67,1,.08,4000);
+        this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+        this.renderer.outputEncoding=T.sRGBEncoding;
+        this.limit=2050000;
+        this.slow=0;
+        this.clock=0;
+        this.last=0;
+        this.core=new T.Vector3(...CENTER);
+        this.position=new T.Vector3();
+        this.velocity=new T.Vector3();
+        this.forward=new T.Vector3();
+        this.right=new T.Vector3();
+        this.target=new T.Vector3();
+        this.rotation=new T.Euler(0,0,0,'YXZ');
+        this.direction=new T.Vector3();
+        this.previous=new T.Vector3();
+        this.best=0;
+        try {
+            const n=Number(localStorage.getItem(progressKey));
+            if(Number.isFinite(n)&&n>0) this.best=n;
+        } catch { /* Scores remain available for this session. */ }
+        this.setupScene();
+        this.bindControls();
+        this.resize();
+        this.dock();
+        $('loadingOverlay').hidden=true;
+        $('gameUI').hidden=false;
+        this.frame=now=>{
+            const dt=clamp((now-this.last)/1000,0,.1);
+            this.last=now;
+            if (!document.hidden && !$('panel').open) {
+                this.clock+=dt;
+                if(dt>.048 && this.limit>505000) {
+                    if(++this.slow>=14) {
+                        this.limit*=.68;
+                        this.slow=0;
+                        this.resize();
+                    }
+                } else this.slow=Math.max(0,this.slow-1);
+                this.render(dt);
+            }
+            requestAnimationFrame(this.frame);
+        };
+        requestAnimationFrame(this.frame);
     }
-}
 
-function toggle() {
-    if (finished) {
-        if (view==='flight' && path.result==='win') next();
-        else reset();
-        return;
+    setupScene() {
+        const scene=this.scene;
+        const sky=new T.HemisphereLight(0x9cbaff,0x555880,.56);
+        const key=new T.DirectionalLight(0xffc28e,1.21);
+        key.position.set(-88,115,-170);
+        const fill=new T.DirectionalLight(0xbde5ff,.46);
+        fill.position.set(6,14,9);
+        const deckLight=new T.PointLight(0x55ddff,.95,13);
+        deckLight.position.set(0,4,-3);
+        scene.add(sky,key,fill,deckLight);
+        this.updateSky=createBlackHole(T,scene,ok=>{
+            canvas.dataset.model=ok?'ready':'fallback';
+            if(!ok) this.toast('Sternenmodell nicht erreichbar · Ersatzhimmel aktiv');
+        });
+        this.worlds=createWorlds(T);
+        this.station=createStation(T);
+        this.ship=createStarship(T);
+        scene.add(this.worlds,this.station,this.ship);
+        this.course=createCourse(T,scene);
+        this.rocks=createBelt(T,scene);
+        this.dust=createFlightDust(T,scene);
+        this.planets=this.worlds.children.map(group=>({position:group.position,radius:group.scale.x}));
+        // Ground contact and a local engine wash on the launch pad.
+        const patch=document.createElement('canvas');
+        patch.width=patch.height=128;
+        const c=patch.getContext('2d');
+        const g=c.createRadialGradient(64,64,0,64,64,64);
+        g.addColorStop(0,'#000e');g.addColorStop(.52,'#0009');g.addColorStop(1,'#0000');
+        c.fillStyle=g;c.fillRect(0,0,128,128);
+        this.shadow=new T.Mesh(new T.PlaneGeometry(7,8),new T.MeshBasicMaterial({
+            map:new T.CanvasTexture(patch),transparent:true,depthWrite:false
+        }));
+        this.shadow.rotation.x=-Math.PI/2;
+        this.shadow.position.set(0,.026,-6);
+        scene.add(this.shadow);
     }
-    running=!running;
-    if (running) {
-        if (!started && view==='flight') {
-            attempts++;
-            text($('hint'),'Flug läuft · Mit der Leertaste pausieren oder mit R zurück zum Start.');
+
+    resize() {
+        const w=innerWidth,h=innerHeight;
+        this.camera.aspect=w/h;
+        this.camera.fov=this.baseFov=w<h ? 78 : 66;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setPixelRatio(Math.min(2,devicePixelRatio,Math.sqrt(this.limit/(w*h))));
+        this.renderer.setSize(w,h,false);
+    }
+
+    changeMode(mode) {
+        this.mode=document.body.dataset.mode=mode;
+        $('deck').hidden=mode!=='deck';
+        $('flight').hidden=mode!=='flight';
+        $('orbit').hidden=mode!=='orbit';
+        $('observe').hidden=mode!=='deck'&&mode!=='orbit';
+        $('observe').setAttribute('aria-pressed',String(mode==='orbit'));
+        $('up').hidden=mode==='lift';
+        text('up',mode==='deck'?'Springen':'Steigen');
+        $('boost').hidden=$('down').hidden=mode!=='flight';
+        $('waypoint').hidden=mode!=='flight';
+        $('toast').hidden=true;
+        this.clearInput();
+        this.setCamera(false);
+        this.ship.visible=this.station.visible=mode!=='orbit';
+    }
+
+    dock() {
+        this.changeMode('deck');
+        this.ship.position.set(0,.86,-6);
+        this.ship.rotation.set(0,0,0);
+        this.position.set(0,2.1,10);
+        this.velocity.set(0,0,0);
+        this.pitch=.025;
+        this.yaw=this.roll=this.elapsed=this.legTime=this.liftTime=0;
+        this.gate=0;
+        this.shield=0;
+        this.course.locate(-1);
+        this.shadow.visible=true;
+        this.shadow.material.opacity=1;
+        this.updateSpeedEffect();
+        this.lock(false);
+        $('steps').replaceChildren();
+        text('phase','Station E-01');
+        text('levelValue','Startdeck');
+        $('impact').style.opacity=0;
+        this.render(0);
+    }
+
+    observe() {
+        if(this.mode==='orbit') return this.dock();
+        if(this.mode!=='deck') return;
+        this.changeMode('orbit');
+        this.shadow.visible=false;
+        this.pitch=-.84;
+        this.yaw=0;
+        this.distance=435;
+        text('phase','Observatorium');
+        text('levelValue','Galaxieansicht');
+        this.toast('Ziehen zum Drehen · + und − zum Zoomen');
+    }
+
+    orbit(dt) {
+        if(!reduced.matches) this.yaw+=dt*.025;
+        this.camera.position.setFromSphericalCoords(this.distance,Math.PI*.5-this.pitch,this.yaw).add(this.core);
+        this.camera.lookAt(this.core);
+    }
+
+    launch() {
+        if(this.mode!=='deck') return;
+        this.changeMode('lift');
+        this.liftFrom=this.position.clone();
+        this.liftLook=new T.Quaternion().setFromEuler(new T.Euler(this.pitch,this.yaw,0,'YXZ'));
+        this.liftTime=0;
+        sound.play('launch');
+    }
+
+    lift(dt) {
+        this.liftTime+=dt;
+        const f=clamp(this.liftTime/1.6,0,1);
+        const u=reduced.matches?1:f*f*(3-2*f);
+        this.ship.position.y=.86+4.14*u;
+        this.shadow.material.opacity=1-u;
+        this.camera.position.lerpVectors(this.liftFrom,new T.Vector3(0,8.2,5.4),u);
+        this.camera.quaternion.slerpQuaternions(this.liftLook,new T.Quaternion().setFromEuler(new T.Euler(-.10,0,0)),u);
+        sound.setFlight(.85);
+        if(u>=1) this.beginLeg(0);
+    }
+
+    beginLeg(stage) {
+        // Keep thrust held during takeoff, but release all inputs on a restart.
+        const heldAtLift=this.mode==='lift' ? [...keys] : [];
+        this.changeMode('flight');
+        for (const code of heldAtLift) keys.add(code);
+        this.shadow.visible=false;
+        this.gate=targets.findIndex(t=>t.stage===stage);
+        this.position.set(...(targets[this.gate-1]?.point||BASE));
+        this.velocity.set(0,0,0);
+        this.roll=0;
+        this.elapsed=this.legTime;
+        this.shield=0;
+        this.selectGate();
+        this.lookAtGate(true);
+        this.ship.position.copy(this.position);
+        this.flightCamera(0);
+        const touch=matchMedia('(pointer:coarse)').matches;
+        this.toast(touch?'Stick nach vorn für Schub':'W für Schub · F für Zielhilfe',3.6);
+    }
+
+    selectGate() {
+        this.course.locate(this.gate);
+        const {stage,order}=targets[this.gate];
+        text('phase','Etappe '+split(stage)+' / '+split(legs.length-1));
+        text('levelValue',legs[stage].name);
+        $('steps').innerHTML=legs[stage].gates.map((_,i)=>'<i class="'+(i===order?'current':i<order?'done':'')+'"></i>').join('');
+    }
+
+    lookAtGate(snap,dt=0) {
+        this.direction.subVectors(this.course.hoop.position,this.position).normalize();
+        const yaw=Math.atan2(-this.direction.x,-this.direction.z);
+        const pitch=Math.asin(clamp(this.direction.y,-1,1));
+        const diff=yaw-this.yaw;
+        const blend=snap?1:1-Math.exp(-7*dt);
+        this.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*blend;
+        this.pitch+=(pitch-this.pitch)*blend;
+    }
+
+    lock(active) {
+        this.assist=active;
+        $('assist').setAttribute('aria-pressed',String(active));
+    }
+
+    setCamera(cockpit) {
+        this.cockpit=cockpit;
+        $('cockpit').hidden=!cockpit;
+        $('view').querySelector('span').textContent=cockpit?'Außen':'Cockpit';
+        this.ship.visible=!cockpit;
+    }
+
+    toast(msg,seconds=2.2) {
+        text('toast',msg);
+        $('toast').hidden=false;
+        this.until=this.clock+seconds;
+    }
+
+    steer(dx,dy) {
+        if (this.mode==='lift'||$('panel').open) return;
+        if(this.assist && (dx||dy)) this.lock(false);
+        this.yaw-=dx;
+        this.pitch=clamp(this.pitch-dy,-1.52,1.52);
+    }
+
+    walk(dt,forward,strafe,boost) {
+        const speed=(boost?9.8:5.25)*dt/Math.max(1,Math.hypot(forward,strafe));
+        const x=this.position.x+speed*(strafe*Math.cos(this.yaw)-forward*Math.sin(this.yaw));
+        const z=this.position.z+speed*(-forward*Math.cos(this.yaw)-strafe*Math.sin(this.yaw));
+        // Walk around the parked ship and stay inside the railings.
+        if(Math.abs(x)>2.55 || Math.abs(z+6)>3.13) {
+            this.position.x=clamp(x,-11.45,11.45);
+            this.position.z=clamp(z,-14.5,14.5);
         }
-        sound.play(started?'resume':view==='flight'||isLander()?'launch':'click');
-        started=true;
-        notice();
-    } else {
-        releaseKeys();
-        sound.play('pause');
-        notice('Pausiert');
+        this.velocity.y-=17*dt;
+        this.position.y+=this.velocity.y*dt;
+        if(this.position.y<=2.1) {this.position.y=2.1;this.velocity.y=0;}
+        this.camera.position.copy(this.position);
+        this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ');
+        this.ship.position.y=.86+(reduced.matches?0:.05*Math.sin(this.clock*1.35));
     }
-    updateButton();
-}
 
-function stop() {
-    releaseKeys();
-    finished = true;
-    running = false;
-    updateButton();
-}
-
-function next() {
-    if (index===missions.length-1) setView('home');
-    else level(index+1);
-}
-
-function finishFlight() {
-    stop();
-    const win=path.result==='win';
-    text($('hint'),win ? 'Alle Signale geborgen. Sprungtor erreicht.' : 'Die gestrichelte Spur hilft dir beim nächsten Versuch.');
-    sound.play(path.result==='timeout'?'lost':path.result);
-    const point=path.points[frame];
-    effects.push({...point,born:reduced.matches?elapsed:time,color:win?'#6cfaeb':'#ff9954'});
-    lastPath=path.points;
-    if (win) {
-        best[index]=Math.min(best[index] || frame, frame);
-        try { localStorage.setItem(storageKey,JSON.stringify(best)); } catch {}
-        progress();
+    updateSpeedEffect() {
+        const moving=this.mode==='flight' && !reduced.matches;
+        const speed=moving?this.velocity.length():0;
+        this.dust(this.velocity,clamp((speed-28)/47,0,1));
+        const fov=this.baseFov+clamp((speed-40)/35,0,1)*8;
+        if(Math.abs(this.camera.fov-fov)>.01) {
+            this.camera.fov=fov;
+            this.camera.updateProjectionMatrix();
+        }
     }
-    if (win && index===missions.length-1 && !reduced.matches) jumpStart=time+.32;
-    resultTime=jumpStart===null ? time+(reduced.matches ? .08 : .68) : jumpStart+1.62;
-}
 
-function fly(dt) {
-    const mission=missions[index];
-    if (running) {
-        elapsed+=dt;
-        const old=path.points[frame];
-        frame=Math.min(path.points.length-1,Math.floor(elapsed/DT));
-        const p=path.points[frame];
-        const picked=old.mask^p.mask;
-        if (picked) {
+    flightCamera(dt) {
+        this.updateSpeedEffect();
+        this.rotation.set(this.pitch,this.yaw,this.roll,'YXZ');
+        this.ship.rotation.copy(this.rotation);
+        this.camera.rotation.set(this.pitch-(this.cockpit?0:.11),this.yaw,this.roll*.38,'YXZ');
+        if (this.cockpit) this.camera.position.copy(this.position);
+        else {
+            const zoom=innerWidth<innerHeight?15:11.4;
+            this.camera.position.set(0,3.2,zoom).applyEuler(this.rotation).add(this.position);
+        }
+        if(!reduced.matches && this.shield>0) this.camera.position.y+=Math.sin(this.clock*63)*.095*this.shield;
+        const p=this.course.hoop.position;
+        const distance=p.distanceTo(this.position);
+        this.camera.updateMatrixWorld();
+        const point=this.target.copy(p).project(this.camera);
+        const behind=point.z>1;
+        const u=point.x*(behind?-1:1),v=point.y*(behind?1:-1);
+        const x=u*innerWidth/2,y=v*innerHeight/2;
+        const k=Math.max(1,Math.abs(x)/(.5*innerWidth-68),Math.abs(y)/(.32*innerHeight));
+        const arrow=$('waypoint');
+        const outside=k>1||behind;
+        const sx=behind && Math.abs(x)<4 ? innerWidth*.78 : innerWidth*.5+x/k;
+        const sy=innerHeight*.5+y/k;
+        const offset=clamp(innerHeight*11/Math.max(1,distance),35,innerHeight*.17);
+        arrow.style.left=sx+'px';
+        arrow.style.top=clamp(sy-(outside?0:offset),80,innerHeight-62)+'px';
+        arrow.querySelector('span').style.transform='rotate('+(outside?Math.atan2(y,x)+Math.PI/2:Math.PI)+'rad)';
+        arrow.querySelector('em').textContent=(behind?'Wenden · ':'')+Math.round(distance)+' m';
+        text('speed',Math.round(this.velocity.length()).toString());
+        text('timer',fmt(this.elapsed));
+        text('altitude','Y '+this.position.y.toFixed(0)+' M');
+    }
+
+    fly(dt,drive,strafe,boost) {
+        this.elapsed+=dt;
+        this.shield=Math.max(0,this.shield-dt);
+        if(this.assist) this.lookAtGate(false,dt);
+        this.rotation.set(this.pitch,this.yaw,0,'YXZ');
+        this.forward.set(0,0,-1).applyEuler(this.rotation);
+        this.right.set(1,0,0).applyEuler(this.rotation);
+        const lift=+held('Space','up')-held('KeyC','ControlLeft','down');
+        const speed=boost?75:38;
+        this.direction.copy(this.forward).multiplyScalar(drive).addScaledVector(this.right,strafe);
+        this.direction.y+=lift;
+        this.direction.clampLength(0,1).multiplyScalar(speed);
+        this.roll+=(-.28*strafe-this.roll)*(1-Math.exp(-6*dt));
+        const range=this.position.distanceTo(this.core);
+        // Flight computer damps inertia. Gravity increases sharply close to the shadow.
+        this.velocity.lerp(this.direction,1-Math.exp(-4.8*dt));
+        this.direction.subVectors(this.core,this.position).normalize();
+        this.velocity.addScaledVector(this.direction,dt*148000/Math.max(1,range*range));
+        this.previous.copy(this.position);
+        this.position.addScaledVector(this.velocity,dt);
+        const coreDistance=this.position.distanceTo(this.core);
+        if(coreDistance<=RADIUS+2) return this.pause('core');
+        if(coreDistance>1200) return this.pause('lost');
+        for (const body of this.planets) {
+            if(this.position.distanceToSquared(body.position)<(body.radius+4)**2) return this.pause('lost');
+        }
+        if(Math.abs(this.position.x)<16 && Math.abs(this.position.z)<16 && this.position.y<3 && this.position.y>-5) {
+            this.position.y=this.previous.y>0 ? 3 : -5;
+            this.velocity.y=0;
+        }
+        for(const rock of this.rocks) {
+            if(this.position.distanceToSquared(rock.position)>(rock.radius+1.6)**2) continue;
+            const n=this.direction.subVectors(this.position,rock.position).normalize();
+            this.position.copy(rock.position).addScaledVector(n,rock.radius+1.7);
+            this.velocity.reflect(n).multiplyScalar(.58);
+            if(!this.shield) { this.shield=.65; sound.play('crash'); this.toast('Asteroidenkontakt · Schutzfeld aktiv'); }
+        }
+        this.ship.position.copy(this.position);
+        if (crossesGate(this.previous,this.position,this.course.hoop.position,this.course.normal)) {
+            this.course.passed();
+            this.gate++;
+            if(this.gate===targets.length) {
+                this.gate--;
+                this.best=Math.min(this.best||this.elapsed,this.elapsed);
+                try { localStorage.setItem(progressKey,String(this.best)); } catch {}
+                sound.play('win');
+                return this.pause('win');
+            }
+            if(targets[this.gate].order===0) {
+                this.legTime=this.elapsed;
+                this.toast('Etappe geschafft · Kontrollpunkt gespeichert');
+            } else this.toast('Tor '+this.gate+' / '+targets.length+' passiert',1.25);
             sound.play('collect');
-            mission.signals.forEach((s,i)=>{
-                if (picked & 1<<i) effects.push({...s,born:reduced.matches?elapsed:time,color:'#ffca65'});
-            });
+            this.selectGate();
         }
-        sound.setFlight(Math.min(1,Math.hypot(p.vx,p.vy)/520));
-        text($('telemetry'),`${signals(p.mask)} / ${mission.signals.length} ${mission.signals.length===1?'Signal':'Signale'} · ${seconds(frame)}`);
-        if (frame===path.points.length-1) finishFlight();
+        this.flightCamera(dt);
+        $('impact').style.opacity=String(Math.max(this.shield,clamp((87-coreDistance)/33,0,1)));
+        sound.setFlight(Math.min(1,this.velocity.length()/65));
     }
-    drawFlight(ctx,mission,path,frame,lastPath,reduced.matches ? elapsed : time,effects);
-    if (resultTime !== null && time>=resultTime && !modal.open) {
-        jumpStart=resultTime=null;
-        summary();
-    }
-    return mission.holes;
-}
 
-function labFrame(dt) {
-    const status = simulation.draw(ctx,running ? dt : 0,keys);
-    text($('telemetry'),status);
-    if (isLander() && running) {
-        sound.setFlight(keys.thrust ? .85 : .06);
-        if (simulation.result) {
-            stop();
-            sound.play(simulation.result);
-            notice(simulation.result==='win' ? 'Sanft gelandet!' : 'Bruchlandung · Versuche es erneut');
+    render(dt) {
+        const drive=+held('KeyW')-held('KeyS')-axes.y;
+        const strafe=+held('KeyD')-held('KeyA')+axes.x;
+        const boost=held('ShiftLeft','ShiftRight','boost');
+        if(this.clock>this.until) $('toast').hidden=true;
+        this.steer((+held('ArrowRight')-held('ArrowLeft'))*dt*1.77,(+held('ArrowDown')-held('ArrowUp'))*dt*1.37);
+        if(this.mode==='deck') this.walk(dt,drive,strafe,boost);
+        else if(this.mode==='orbit') this.orbit(dt);
+        else if(this.mode==='lift') this.lift(dt);
+        else this.fly(dt,drive,strafe,boost);
+        const t=reduced.matches?0:this.clock;
+        this.ship.userData.animate(t,this.mode==='lift'?1:this.mode==='deck'?.01:Math.min(1,this.velocity.length()/40),boost && this.mode==='flight' && drive>0);
+        this.updateSky(this.camera,t);
+        this.worlds.userData.animate(t);
+        this.course.update(t,dt);
+        this.renderer.render(this.scene,this.camera);
+    }
+
+    clearInput() {
+        keys.clear();
+        axes.x=axes.y=0;
+        $('pad').firstElementChild.style.transform='';
+        document.querySelectorAll('.active').forEach(el=>el.classList.remove('active'));
+        sound.setFlight(0);
+    }
+
+    pause(reason='menu') {
+        if($('panel').open) return;
+        this.clearInput();
+        this.reason=reason;
+        const flying=this.mode==='flight';
+        $('restart').hidden=!flying || reason==='win';
+        $('home').hidden=this.mode==='deck'||reason==='win';
+        const descriptions={
+            orbit:['Galaxieansicht','Ziehe mit der Maus oder dem Finger über den Himmel, um die Galaxie zu drehen. Mit dem Mausrad oder den Tasten + und − änderst du die Entfernung.'],
+            deck:['An Bord der E-01','Erkunde das Startdeck mit WASD. Ziehe mit der Maus, um dich umzusehen. Mit Shift sprintest du, mit der Leertaste springst du.','Starte mit E oder „Abheben“. Fliege durch zwölf leuchtende Tore und kehre zur Station zurück.'],
+            flight:['Flug pausiert','W und S geben Schub vorwärts und rückwärts. A und D bewegen dich seitwärts. Mit der Maus ziehen oder mit den Pfeiltasten lenken. Leertaste steigt, C sinkt, Shift beschleunigt.','Mit F richtet sich der Bug auf das nächste Tor aus. Gib weiter Schub. V wechselt zwischen Cockpit und Außenansicht.'],
+            core:['Vom Kern erfasst','Der Sog hat dein Schiff über den Ereignishorizont gezogen. Bleib beim nächsten Versuch weiter vom Kern entfernt.'],
+            lost:['Flugzone verlassen','Du bist zu weit von der Route abgekommen. Am letzten Kontrollpunkt kannst du wieder einsteigen.'],
+            win:['Heimkehr','Du hast alle zwölf Tore passiert und die Station erreicht.','Flugzeit '+fmt(this.elapsed)+' s · Bestzeit '+fmt(this.best)+' s']
+        };
+        const items=descriptions[reason==='menu'?(flying?'flight':this.mode==='orbit'?'orbit':'deck'):reason];
+        text('heading',items[0]);
+        $('message').replaceChildren();
+        const lines=items.slice(1);
+        if(reason==='menu' && this.mode!=='orbit' && matchMedia('(pointer:coarse)').matches) {
+            lines[0]='Steuere links mit dem Stick und ziehe rechts zum Umsehen. Im Flug kannst du die Zielhilfe einschalten und mit dem Stick nach vorn Schub geben.';
         }
+        if(reason==='menu'&&this.best) lines.push('Persönliche Bestzeit · '+fmt(this.best)+' s');
+        for(const line of lines) {
+            const p=document.createElement('p');
+            p.textContent=line;
+            $('message').append(p);
+        }
+        $('resume').hidden=reason==='core'||reason==='lost';
+        text('resume',reason==='win'?'Zurück zum Startdeck':'Weiterspielen');
+        if(reason==='core'||reason==='lost') sound.play('crash');
+        $('panel').showModal();
     }
-    return simulation.holes || [];
-}
 
-function animate(now) {
-    const dt=Math.max(0,Math.min((now-previous)/1000,.1));
-    previous=now;
-    let holes=[];
-    if (document.hidden) {
-        requestAnimationFrame(animate);
-        return;
-    }
-    if (!modal.open && (!started || running || finished)) time+=dt;
-    if (view!=='home') {
-        const rect=field.getBoundingClientRect();
-        ctx.clearRect(0,0,1000,640);
-        const bodies=view==='flight' ? fly(dt) : labFrame(dt);
-        holes=bodies.map(({x,y,r,tilt},i)=>[
-            rect.left+(vertical ? y/640 : x/1000)*rect.width,
-            rect.top+(vertical ? 1-x/1000 : y/640)*rect.height,
-            r*(vertical ? rect.height : rect.width)/1000,
-            tilt ?? (i ? .32 : -.24)
-        ]);
-    }
-    const clock=reduced.matches ? 0 : time;
-    const warp=jumpStart===null ? 0 : Math.max(0,Math.min(1,(time-jumpStart)/1.62));
-    document.body.classList.toggle('jump',warp>0);
-    universe.paint(view==='home',clock,holes,dt,warp);
-    if (view==='home') scout(clock);
-    requestAnimationFrame(animate);
-}
-
-// A small fly-by, independent of the WebGL context.
-const craft=document.createElement('canvas');
-craft.id='scout';
-craft.width=520;
-craft.height=320;
-craft.setAttribute('aria-hidden','true');
-$('home').prepend(craft);
-const craftCtx=craft.getContext('2d');
-function scout(t) {
-    craftCtx.clearRect(0,0,520,320);
-    ship(craftCtx,306+Math.cos(t*.32)*18,128+Math.sin(t*.61)*14,-.48+.04*Math.sin(t*.5),142,t,true);
-}
-
-function adjust() {
-    if (view==='flight') plan();
-    else simulation=experiments[index].create(...readControls());
-}
-ranges.forEach(input=>input.oninput=adjust);
-function steer(e) {
-    if (view!=='flight' || started || !field.hasPointerCapture(e.pointerId)) return;
-    const rect=field.getBoundingClientRect();
-    const u=(e.clientX-rect.left)/rect.width, v=(e.clientY-rect.top)/rect.height;
-    const x=(vertical ? 1-v : u)*1000-missions[index].start.x;
-    const y=missions[index].start.y-(vertical ? u : v)*640;
-    if (Math.hypot(x,y)<16) return;
-    $('a').value=Math.round(Math.atan2(y,Math.max(1,x))*180/Math.PI);
-    plan();
-}
-field.onpointerdown=e=>{
-    if (view!=='flight'||started||e.button!==0||!e.isPrimary) return;
-    field.setPointerCapture(e.pointerId);
-    steer(e);
-};
-field.onpointermove=steer;
-
-function pilot(key,pressed) {
-    keys[key]=pressed;
-    document.querySelector(`[data-key="${key}"]`).classList.toggle('firing',pressed);
-}
-for (const el of document.querySelectorAll('[data-key]')) {
-    el.onpointerdown=e=>{
-        el.setPointerCapture(e.pointerId);
-        pilot(el.dataset.key,true);
-    };
-    el.onlostpointercapture=()=>pilot(el.dataset.key,false);
-    el.oncontextmenu=e=>e.preventDefault();
-}
-
-function show(label,title) {
-    if (running) toggle();
-    text($('modalLabel'),label);
-    text($('modalTitle'),title);
-    $('modalBody').replaceChildren();
-    if (!modal.open) modal.showModal();
-    $('closeDialog').focus();
-}
-function paragraph(message) {
-    const p=document.createElement('p');
-    p.textContent=message;
-    $('modalBody').append(p);
-}
-function choice(html,action,style='line',disabled=false) {
-    const b=document.createElement('button');
-    b.className=style;
-    b.innerHTML=html;
-    b.disabled=disabled;
-    b.onclick=()=>{ modal.close(); action(); };
-    $('modalBody').append(b);
-}
-function missionList() {
-    show('Event Horizon','Missionen');
-    missions.forEach((m,i)=>{
-        const locked=i>completed();
-        choice(`<span>${number(i)}</span> ${m.name}`+
-            (locked ? '<small>Gesperrt</small>' : best[i] ? '<small>'+seconds(best[i])+'</small>'+icon('check') : icon('arrow')),
-            ()=>level(i),'line',locked);
-    });
-}
-function labList() {
-    show('Fünf Experimente','Physiklabor');
-    experiments.forEach((lab,i)=>{
-        choice(`<span>${number(i)}</span>${lab.name}<small>${lab.type}</small>`,()=>experiment(i));
-    });
-    paragraph('Verändere die Parameter und beobachte die Wirkung. Alle Experimente verwenden vereinfachte Modelle und simulierte Daten.');
-}
-function help() {
-    if (view==='lab') {
-        const lab=experiments[index];
-        show('Physiklabor',lab.name);
-        paragraph(lab.goal);
-        paragraph(lab.explanation);
-        if (!isLander()) paragraph('Jede Regleränderung startet die Berechnung neu. Mit Pause kannst du das Bild einfrieren.');
-        choice('Experimente',labList,'primary');
-    } else {
-        show('Flughandbuch','So spielst du');
-        paragraph('1. Ziehe auf dem Spielfeld oder stelle den Winkel ein. Mehr Schub macht die Flugbahn flacher.');
-        paragraph('2. Lenke die gepunktete Linie durch alle goldenen Rauten ins türkise Tor. Wird sie grün, stimmt der Kurs. Der dunkle Kern zieht dein Schiff hinein.');
-        paragraph('3. Drücke Abflug. Während des Flugs kannst du pausieren. Die gestrichelte Spur zeigt beim nächsten Versuch deinen letzten Kurs.');
-        paragraph('Tastatur · ↑ ↓ Winkel, ← → Schub, Leertaste Start oder Pause, R Neustart, Esc Menü.');
-        if (view==='home') choice('Spiel starten '+icon('arrow'),()=>level(nextMission()),'primary');
-        else choice('Verstanden',()=>{},'primary');
-    }
-}
-function assist() {
-    const solution=missions[index].solution;
-    show('Flughilfe',missions[index].name);
-    const delta=solution.angle-$('a').valueAsNumber;
-    paragraph(delta===0 ? 'Der Winkel passt bereits.' : delta>0 ? 'Erhöhe den Winkel, damit du höher startest.' : 'Verringere den Winkel, damit du tiefer startest.');
-    paragraph('Ein möglicher Kurs liegt bei '+solution.angle+'° und '+solution.power+' % Schub.');
-    choice('Kurs übernehmen',()=>{
-        $('a').value=solution.angle;
-        $('b').value=solution.power;
-        plan();
-    },'primary');
-}
-
-function summary() {
-    const win=path.result==='win';
-    const final=win && index===missions.length-1;
-    const crash=path.result==='crash';
-    const title=win ? (final?'Zurück zu Hause':'Tor erreicht') : crash ? 'Im Schwarzen Loch' : path.result==='timeout' ? 'Zeit abgelaufen' : 'Kurs verfehlt';
-    show('Mission '+number(index)+' / '+missions[index].name,title);
-    if (win) {
-        if (final) paragraph('Alle sechs Missionen sind geschafft. Dein Schiff hat die Signale nach Hause gebracht.');
-        paragraph(`Flugzeit ${seconds(frame)} · Bestzeit ${seconds(best[index])} · ${attempts===1 ? 'Erster Versuch' : attempts+' Versuche'}`);
-        choice((final?'Zum Hauptmenü':'Nächste Mission')+icon('arrow'),next,'primary');
-        choice(final?'Physiklabor öffnen':'Noch einmal fliegen',final?labList:reset,'plain again');
-    } else {
-        const missing=missions[index].signals.length-signals(path.points[frame].mask);
-        paragraph(crash ? 'Dein Schiff ist dem Kern zu nahe gekommen. Versuche mehr Schub oder einen größeren Bogen.'
-            : missing ? 'Dir fehlen noch Signale. Führe die gepunktete Linie zuerst durch jede goldene Raute.'
-            : 'Alle Signale an Bord! Ändere den Winkel ein wenig, damit die Linie auch das Tor trifft.');
-        choice('Kurs ändern',reset,'primary');
-        choice('Flughilfe',()=>{reset();assist();},'plain again');
+    bindControls() {
+        $('launch').onclick=()=>this.launch();
+        $('observe').onclick=$('return').onclick=()=>this.observe();
+        const zoom=factor=>this.distance=clamp(this.distance*factor,95,900);
+        $('closer').onclick=()=>zoom(.8);
+        $('farther').onclick=()=>zoom(1.25);
+        canvas.onwheel=e=>{if(this.mode==='orbit') zoom(e.deltaY>0?1.12:.9);};
+        $('menu').onclick=()=>this.pause();
+        $('home').onclick=()=>{$('panel').close();this.dock();};
+        $('restart').onclick=()=>{$('panel').close();this.beginLeg(targets[this.gate].stage);};
+        $('resume').onclick=()=>{
+            $('panel').close();
+            if(this.reason==='win') this.dock();
+        };
+        $('panel').oncancel=e=>{
+            e.preventDefault();
+            if(this.reason==='menu') $('resume').click();
+            else $('home').click();
+        };
+        $('assist').onclick=()=>this.lock(!this.assist);
+        $('view').onclick=()=>this.setCamera(!this.cockpit);
+        $('audio').onclick=()=>{
+            sound.setEnabled(!sound.enabled);
+            const label=sound.enabled?'Ton ausschalten':'Ton einschalten';
+            $('audio').title=label;
+            $('audio').setAttribute('aria-label',label);
+            $('wave').setAttribute('d',sound.enabled?'M16 9q2 3 0 6m3-9q5 6 0 12':'M17 10l5 5m0-5-5 5');
+            sound.play('click');
+        };
+        $('fullscreen').hidden=!document.fullscreenEnabled;
+        $('fullscreen').onclick=async()=>{
+            try {
+                if(document.fullscreenElement) await document.exitFullscreen();
+                else await document.documentElement.requestFullscreen();
+            } catch { $('fullscreen').hidden=true; }
+        };
+        const jump=()=>{
+            if(this.mode==='deck'&&this.position.y<=2.101) this.velocity.y=6.9;
+        };
+        window.addEventListener('keydown',e=>{
+            if(e.ctrlKey||e.altKey||e.metaKey||$('panel').open) return;
+            if(e.code==='Escape') {
+                e.preventDefault();
+                if(!e.repeat) this.pause();
+                return;
+            }
+            if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
+            keys.add(e.code);
+            if(e.repeat) return;
+            if(e.code==='Space') jump();
+            if(e.code==='KeyE') this.launch();
+            if(e.code==='KeyG') this.observe();
+            if(this.mode==='orbit' && ['+','-'].includes(e.key)) zoom(e.key==='+'?.8:1.25);
+            if(this.mode==='flight') {
+                if(e.code==='KeyF') $('assist').click();
+                if(e.code==='KeyV') $('view').click();
+                if(e.code==='KeyR') this.beginLeg(targets[this.gate].stage);
+            }
+        });
+        window.addEventListener('keyup',e=>keys.delete(e.code));
+        let drag;
+        canvas.onpointerdown=e=>{
+            if(drag||e.button!==0) return;
+            canvas.setPointerCapture(e.pointerId);
+            drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+        };
+        canvas.onpointermove=e=>{
+            if(drag?.id!==e.pointerId) return;
+            const scale=e.pointerType==='mouse'?.004:.006;
+            this.steer((e.clientX-drag.x)*scale,(e.clientY-drag.y)*scale);
+            drag.x=e.clientX;drag.y=e.clientY;
+        };
+        canvas.onlostpointercapture=()=>{drag=null;};
+        const pad=$('pad');
+        const joystick=e=>{
+            if(!pad.hasPointerCapture(e.pointerId)) return;
+            const box=pad.getBoundingClientRect();
+            const r=box.width*.34;
+            const x=(e.clientX-box.left-box.width/2)/r,y=(e.clientY-box.top-box.height/2)/r;
+            const k=Math.max(1,Math.hypot(x,y));
+            axes.x=x/k;axes.y=y/k;
+            pad.firstElementChild.style.transform='translate('+axes.x*r+'px,'+axes.y*r+'px)';
+        };
+        pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);joystick(e);};
+        pad.onpointermove=joystick;
+        pad.onlostpointercapture=()=>{axes.x=axes.y=0;pad.firstElementChild.style.transform='';};
+        for(const id of ['up','down','boost']) {
+            const el=$(id);
+            el.onpointerdown=e=>{
+                el.setPointerCapture(e.pointerId);
+                el.classList.add('active');
+                keys.add(id);
+                if(id==='up') jump();
+            };
+            el.onlostpointercapture=()=>{keys.delete(id);el.classList.remove('active');};
+            el.oncontextmenu=e=>e.preventDefault();
+        }
+        const suspend=()=>{
+            this.clearInput();
+            drag=null;
+            if(this.mode!=='deck') this.pause();
+        };
+        window.addEventListener('blur',suspend);
+        window.addEventListener('resize',()=>this.resize());
+        document.addEventListener('visibilitychange',()=>{
+            if(document.hidden) suspend();
+            sound.setHidden(document.hidden);
+        });
+        canvas.addEventListener('webglcontextlost',e=>{
+            e.preventDefault();
+            suspend();
+            $('loadingOverlay').hidden=false;
+            text('status','Grafikverbindung unterbrochen. Die Szene wird wiederhergestellt.');
+        });
+        canvas.addEventListener('webglcontextrestored',()=>{this.resize();$('loadingOverlay').hidden=true;});
     }
 }
 
-$('start').onclick=()=>level(nextMission());
-$('back').onclick=()=>setView('home');
-$('guide').onclick=$('info').onclick=help;
-$('lab').onclick=labList;
-$('mapOpen').onclick=missionList;
-$('sector').onclick=()=>view==='lab'?labList():missionList();
-$('closeDialog').onclick=()=>modal.close();
-$('go').onclick=toggle;
-$('resetFlight').onclick=reset;
-$('assist').onclick=()=>view==='lab'?labList():assist();
-function tool(id,glyph,label) {
-    $(id).title=label;
-    $(id).setAttribute('aria-label',label);
-    $(id).innerHTML=icon(glyph);
+try {
+    new GameEngine();
+} catch(error) {
+    console.error(error);
+    text('status','Die 3D-Welt benötigt WebGL. Prüfe die Grafikbeschleunigung oder öffne das Physiklabor.');
 }
-$('audio').onclick=()=>{
-    sound.setEnabled(!sound.enabled);
-    tool('audio',sound.enabled?'loud':'quiet',sound.enabled?'Ton ausschalten':'Ton einschalten');
-    sound.play('click');
-};
-$('full').hidden=!document.fullscreenEnabled;
-$('full').onclick=async()=>{
-    try {
-        if (document.fullscreenElement) await document.exitFullscreen();
-        else await document.documentElement.requestFullscreen();
-    } catch { $('full').hidden=true; }
-};
-document.addEventListener('fullscreenchange',()=>tool('full',document.fullscreenElement?'shrink':'expand',document.fullscreenElement?'Vollbild beenden':'Vollbild'));
-const pilotKeys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'thrust',KeyA:'left',KeyD:'right',KeyW:'thrust'};
-window.addEventListener('keydown',e=>{
-    if (e.altKey||e.ctrlKey||e.metaKey||modal.open||view==='home') return;
-    if (e.code==='Escape') {
-        if (running) toggle();
-        else setView('home');
-    } else if (e.code==='Space'||e.code==='KeyR') {
-        e.preventDefault();
-        if (!e.repeat) e.code==='Space' ? toggle() : reset();
-    } else if (isLander() && pilotKeys[e.code]) {
-        e.preventDefault();
-        pilot(pilotKeys[e.code],true);
-    } else if (view==='flight' && !started && e.code.startsWith('Arrow') && e.target.tagName!=='INPUT') {
-        e.preventDefault();
-        const input=e.code==='ArrowUp'||e.code==='ArrowDown' ? $('a') : $('b');
-        input.value=input.valueAsNumber+(e.code==='ArrowUp'||e.code==='ArrowRight' ? 1 : -1);
-        plan();
-    }
-});
-window.addEventListener('keyup',e=>{
-    if (pilotKeys[e.code]) pilot(pilotKeys[e.code],false);
-});
-function suspend() {
-    if (running) toggle();
-    releaseKeys();
-}
-window.addEventListener('blur',suspend);
-document.addEventListener('visibilitychange',()=>{
-    if (document.hidden) suspend();
-    sound.setHidden(document.hidden);
-});
-progress();
-requestAnimationFrame(animate);

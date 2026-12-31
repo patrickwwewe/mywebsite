@@ -3,103 +3,84 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#04070e">
-  <meta name="description" content="Plane deinen Flug um schwarze Löcher. Sechs Missionen und fünf interaktive Physikexperimente von Patrick Eder.">
-  <title>Event Horizon · Space Adventure – Patrick Eder</title>
+  <meta name="theme-color" content="#070811">
+  <meta name="description" content="Patrick Eders Space Adventure. Erkunde das Startdeck und steuere dein Raumschiff durch den Asteroidengürtel rund um ein Schwarzes Loch.">
+  <title>Space Adventure 3D · Patrick Eder</title>
   <link rel="icon" href="data:,">
-  <link rel="preload" href="art/horizon.webp" as="image">
   <link rel="stylesheet" href="01_index.css">
+  <link rel="license" href="../credits.html">
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="vendor/GLTFLoader.js"></script>
 </head>
-<body data-view="home">
-  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="planet" viewBox="0 0 40 40">
-      <path d="M7.4 22.2a13 13 0 0 1 22.9-10.4M32.6 17.8A13 13 0 0 1 9.7 28.2" stroke-width="2.7"/>
-      <ellipse cx="20" cy="20" rx="20" ry="4.3" transform="rotate(-27 20 20)" stroke-width="2.1"/>
-    </symbol>
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
-    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.5a1 1 0 0 1 1.5-.85l13 7.5a1 1 0 0 1 0 1.7l-13 7.5A1 1 0 0 1 6 19.5Z"/></symbol>
-    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
-    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
-    <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
-    <symbol id="quiet" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM17 10l5 5m0-5-5 5"/></symbol>
-    <symbol id="loud" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9q2 3 0 6m3-9q5 6 0 12"/></symbol>
-    <symbol id="atom" viewBox="0 0 24 24">
-      <ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(45 12 12)"/>
-      <ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(-45 12 12)"/>
-      <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
-    </symbol>
-    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.5q-1.6 1-1.6 2.5m0 2.7v.1"/></symbol>
-    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 .8 6M4 4v6h6"/></symbol>
-    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-    <symbol id="map" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8H7a2.5 2.5 0 0 1 0-5h7"/><circle cx="5" cy="18" r="2"/><circle cx="16" cy="5" r="2"/></symbol>
-    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
-    <symbol id="up" viewBox="0 0 24 24"><path d="m5 11 7-7 7 7m-7-7v16"/></symbol>
-  </svg>
-
-  <canvas id="cosmos" aria-hidden="true"></canvas>
-  <header>
-    <a class="brand" href="../../index.html" title="Zu Patrick Eders Portfolio"><svg><use href="#planet"/></svg>Space Adventure</a>
-    <button id="back" class="plain" hidden><svg class="flip"><use href="#arrow"/></svg>Menü</button>
-    <div class="tools">
-      <a class="plain portfolio" href="../../index.html"><svg class="flip"><use href="#arrow"/></svg>Portfolio</a>
-      <button id="audio" class="icon" aria-label="Ton einschalten" title="Ton einschalten"><svg><use href="#quiet"/></svg></button>
-      <button id="full" class="icon" aria-label="Vollbild" title="Vollbild"><svg><use href="#expand"/></svg></button>
-      <button id="info" class="icon" aria-label="Anleitung" title="Anleitung"><svg><use href="#help"/></svg></button>
+<body data-mode="deck">
+  <canvas id="gameCanvas" aria-label="Interaktive 3D-Welt. Ziehen zum Umsehen."></canvas>
+  <div id="gameUI" hidden>
+    <header>
+      <a id="brand" href="../../index.html" title="Zurück zum Portfolio">
+        <svg viewBox="0 0 42 42" class="logo"><path d="M7.8 23a13 13 0 0 1 23.8-10M34 19a13 13 0 0 1-23.8 10"/><ellipse cx="21" cy="21" rx="21" ry="4.4" transform="rotate(-28 21 21)"/></svg>
+        <span>Space Adventure</span>
+      </a>
+      <nav>
+        <button id="observe" title="Galaxieansicht (G)" aria-label="Galaxieansicht" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.8"/><ellipse cx="12" cy="12" rx="11" ry="2.6" transform="rotate(-29 12 12)"/></svg></button>
+        <a id="lab" href="labor.html" aria-label="Physiklabor"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1"/></svg><span>Physiklabor</span></a>
+        <button id="audio" aria-label="Ton einschalten" title="Ton einschalten"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="wave" d="M17 10l5 5m0-5-5 5"/></svg></button>
+        <button id="fullscreen" aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+        <button id="menu" aria-label="Spielmenü und Steuerung" title="Spielmenü und Steuerung (Esc)"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      </nav>
+    </header>
+    <div id="objective">
+      <small id="phase">Station E-01</small>
+      <strong id="levelValue">Startdeck</strong>
+      <div id="steps"></div>
     </div>
-  </header>
-
-  <main id="home">
-    <section class="intro">
-      <div class="eyebrow"><i></i> Ein Spiel von Patrick Eder</div>
-      <h1><img src="art/title.svg" width="606" height="165" alt="Event Horizon"></h1>
-      <p>Fliege am Rand eines Schwarzen Lochs. Sammle die Signale und erreiche das Sprungtor.</p>
-      <div class="actions">
-        <button id="start" class="primary"><svg><use href="#play"/></svg><span>Spiel starten</span></button>
-        <button id="lab"><svg><use href="#atom"/></svg>Physiklabor</button>
-      </div>
-    </section>
-    <footer>
-      <button id="mapOpen" class="plain"><svg><use href="#map"/></svg>Missionen <span id="completed">0 / 6</span><span id="progress"></span></button>
-      <button id="guide" class="plain"><svg><use href="#help"/></svg>So spielst du</button>
-    </footer>
-  </main>
-
-  <main id="console" hidden>
-    <section class="brief">
-      <div>
-        <button id="sector" class="plain eyebrow"></button>
-        <h2 id="title"></h2>
-      </div>
-      <div class="readout"><span id="objective"></span><strong id="telemetry"></strong></div>
-    </section>
-    <section id="stage">
-      <canvas id="field" aria-label="Flugfeld"></canvas>
-      <div id="notice" role="status" hidden></div>
+    <div id="aim"></div>
+    <div id="waypoint" hidden><span>▲</span><em></em></div>
+    <div id="toast" role="status" hidden></div>
+    <section id="orbit" hidden>
+      <button id="closer" aria-label="Näher heran">+</button>
+      <button id="return">Zum Startdeck</button>
+      <button id="farther" aria-label="Weiter weg">−</button>
     </section>
     <section id="deck">
-      <div id="ranges">
-        <label><span></span><output></output><input type="range" id="a"></label>
-        <label><span></span><output></output><input type="range" id="b"></label>
-      </div>
-      <div id="pilot" hidden>
-        <button data-key="left" aria-label="Links"><svg class="flip"><use href="#arrow"/></svg></button>
-        <button data-key="thrust"><svg><use href="#up"/></svg> Schub</button>
-        <button data-key="right" aria-label="Rechts"><svg><use href="#arrow"/></svg></button>
-      </div>
-      <div class="commands">
-        <button id="resetFlight" class="icon" title="Neu starten (R)" aria-label="Neu starten"><svg><use href="#reset"/></svg></button>
-        <button id="go" class="primary"></button>
-      </div>
+      <button id="launch" class="primary"><svg viewBox="0 0 24 24"><path d="M8 15 3 14l4-4 3-.1C13 5 17 3 21 3c0 4-2 8-7 11l-.1 3-4 4-1-5z"/><path d="M6 17 3 21m13-13 .1-.1"/></svg>Abheben <kbd>E</kbd></button>
+      <p class="desktop"><kbd>WASD</kbd> Gehen <kbd>Maus ziehen</kbd> Umsehen <kbd>Leertaste</kbd> Springen <kbd>Shift</kbd> Sprinten</p>
+      <p class="touch">Links gehen · Rechts umsehen</p>
     </section>
-    <div class="hint"><span id="hint"></span><button class="plain" id="assist">Flughilfe</button></div>
-  </main>
-  <dialog aria-labelledby="modalTitle">
-    <button class="icon" id="closeDialog" aria-label="Schließen"><svg><use href="#close"/></svg></button>
-    <div id="modalLabel" class="eyebrow"></div>
-    <h2 id="modalTitle"></h2>
-    <div id="modalBody"></div>
+    <section id="flight" hidden>
+      <div id="instruments">
+        <div><small>Tempo</small><strong id="speed">0</strong> m/s</div>
+        <div><small>Flugzeit</small><strong id="timer">0,0</strong> s</div>
+      </div>
+      <div id="controls">
+        <button id="assist" aria-pressed="false" title="Richtet die Nase aufs nächste Tor aus"><kbd>F</kbd> Zielhilfe</button>
+        <button id="view" title="Kamera wechseln"><kbd>V</kbd> <span>Cockpit</span></button>
+      </div>
+      <p class="desktop"><kbd>W</kbd> Schub <kbd>Shift</kbd> Boost <kbd>↑ ↓ ← →</kbd> Steuern <kbd>Space</kbd> Hoch <kbd>C</kbd> Runter</p>
+    </section>
+    <div class="touch" id="pad" aria-label="Steuerknüppel"><i></i></div>
+    <div class="touch" id="mobile">
+      <button id="up">Springen</button>
+      <button id="down" hidden>Senken</button>
+      <button id="boost" hidden>Boost</button>
+    </div>
+    <div id="cockpit" hidden><div class="windshield"></div><div class="dash"><span>KESTREL</span><i></i><span id="altitude"></span></div></div>
+    <div id="impact"></div>
+  </div>
+  <section id="loadingOverlay">
+    <strong>Space Adventure</strong>
+    <p id="status">Die Raumstation wird aufgebaut …</p>
+    <a href="labor.html" id="alternative">Zum Physiklabor und zu den Flugrätseln</a>
+    <noscript>Bitte aktiviere JavaScript.</noscript>
+  </section>
+  <dialog id="panel" aria-labelledby="heading">
+    <small>Space Adventure</small>
+    <h1 id="heading">Spielmenü</h1>
+    <div id="message"></div>
+    <button id="resume" class="primary">Weiterspielen</button>
+    <button id="restart">Etappe neu starten</button>
+    <button id="home">Zum Startdeck</button>
+    <div class="links"><a href="labor.html">Physiklabor &amp; Rätsel</a><a href="../credits.html">Lizenzen</a><a href="../../index.html">Portfolio</a></div>
   </dialog>
-  <noscript>Bitte aktiviere JavaScript, um Event Horizon zu spielen.</noscript>
   <script type="module" src="modules/GameEngine.js"></script>
 </body>
 </html>

@@ -1,15 +1,18 @@
 # Space Adventure · Patrick Eders 3D-Portfolio
 
-Interaktives Three.js-Portal mit dem eigenständigen Browser-Spiel **Event Horizon** und fünf Physikexperimenten.
+Interaktives Three.js-Portfolio mit dem begehbaren Spiel **Space Adventure 3D**, sechs Flugrätseln, einem Tagesflug und fünf Physikexperimenten.
 
 ## 🚀 Live Demo
 - **Website**: [https://patrickwwewe.github.io/mywebsite/](https://patrickwwewe.github.io/mywebsite/)
-- **Event Horizon spielen**: [https://patrickwwewe.github.io/mywebsite/pages/play/01_index.html](https://patrickwwewe.github.io/mywebsite/pages/play/01_index.html)
+- **Space Adventure 3D spielen** · [https://patrickwwewe.github.io/mywebsite/pages/play/01_index.html](https://patrickwwewe.github.io/mywebsite/pages/play/01_index.html)
+- [Physiklabor und Flugrätsel](https://patrickwwewe.github.io/mywebsite/pages/play/labor.html)
+
+Alle drei Seiten laufen direkt im Browser über GitHub Pages. Für das 3D-Spiel brauchst du JavaScript und WebGL. Angaben zu den verwendeten Modellen und Bibliotheken findest du unter [Credits und Lizenzen](pages/credits.html).
 
 ## 📁 Projektstruktur
 
 ```
-meine website/
+mywebsite/
 ├── index.html              # 🏠 Haupt-Website mit 3D Portal
 ├── main.js                 # 🎯 Portal-Orchestrator (verbindet alle Module)
 ├── main_backup.js          # 💾 Backup der ursprünglichen main.js
@@ -39,13 +42,16 @@ meine website/
 │   └── play/               # 🎮 SPACE ADVENTURE SPIEL
 │       ├── 01_index.html   # 🚀 Spiel-HTML
 │       ├── 01_index.css    # 🎨 Spiel-Styling
+│       ├── labor.html      # Physiklabor, Flugrätsel und Tagesflug
+│       ├── labor.css       # Gestaltung der Laborseite
+│       ├── vendor/         # Three.js und GLTFLoader
 │       ├── art/            # Sternennebel, Akkretionsscheibe und Schriftzug
 │       └── modules/        # Spiel, Grafik, Experimente und Audio
 ├── tests/                  # Automatische Tests für Flug und Landung
 
 └── blender/                # 🎨 3D-Assets
     └── need_some_space/
-        ├── need_some_space.glb     # 🌌 Schwarzes Loch 3D-Modell
+        ├── need_some_space.glb     # 🌌 Sternenfeld der Galaxie
         └── credits schwarzes loch mit sterne.txt
 ```
 
@@ -83,11 +89,30 @@ meine website/
   - `initializeMenuEvents()` - Navigation zu About, Projekte, etc.
   - Portal-Status: `isPortalActivated()`, `isPortalAnimating()`
 
-## Event Horizon
+## Space Adventure 3D
 
-Öffne **Play** im Portal oder starte über die Projektkarte **Event Horizon**. Das Spiel funktioniert ohne Konto und speichert die Bestzeiten der sechs Missionen lokal im Browser. Der Ton lässt sich über das Lautsprechersymbol einschalten.
+Öffne **Play** im Portal oder rufe [das Spiel](pages/play/01_index.html) direkt auf. Erkunde das Startdeck der Station E-01 und hebe mit **E** ab. Fliege in drei Etappen durch je vier leuchtende Tore und kehre zur Station zurück. Deine Bestzeit bleibt lokal im Browser gespeichert.
 
-### Fliegen
+| Aktion | Steuerung |
+| --- | --- |
+| Gehen und umsehen | WASD und mit der Maus ziehen |
+| Sprinten und springen | Shift und Leertaste |
+| Vorwärts, rückwärts und seitwärts fliegen | W/S und A/D |
+| Lenken | Pfeiltasten oder mit der Maus ziehen |
+| Steigen, sinken und beschleunigen | Leertaste, C und Shift |
+| Bug zum nächsten Tor ausrichten | F schaltet die Zielhilfe um. Gib weiter Schub mit W. |
+| Cockpit oder Außenansicht | V |
+| Etappe neu starten | R |
+| Galaxie vom Startdeck aus betrachten | G, mit dem Mausrad oder + und − zoomen |
+| Spielmenü | Esc |
+
+Auf dem Touchscreen bewegst du dich mit dem linken Steuerknüppel und ziehst rechts zum Umsehen. Für Sprung, Höhe und Boost gibt es Bildschirmtasten.
+
+## Optionales Physiklabor und Flugrätsel
+
+Über das Atomsymbol oder [labor.html](pages/play/labor.html) erreichst du das Labor unabhängig vom 3D-Spiel. Die sechs Flugrätsel und der **Tagesflug** haben eine eigene Steuerung. Der Tagesflug richtet sich nach dem lokalen Kalenderdatum. Der Browser speichert die Bestzeiten der Rätsel und des Tagesflugs lokal.
+
+### Flugbahn planen
 
 Ziehe mit der Maus oder dem Finger über das Flugfeld, um zu zielen. Stelle Winkel und Schub so ein, dass dein Schiff alle goldenen Signale einsammelt und dann ins türkise Tor fliegt. Eine grüne Vorschau bestätigt einen passenden Kurs. Mit **Abflug** startet der Flug. Die **Flughilfe** erklärt bei Bedarf einen möglichen Kurs.
 
@@ -126,7 +151,9 @@ Die fünf Experimente sind unabhängig vom Missionsfortschritt zugänglich. Die 
 
 ### Spieltechnik
 
-Die Bahn folgt einem vereinfachten Newton-Modell mit festen Schritten von 1/120 Sekunde. Vorschau und Flug nutzen dieselben Berechnungen. Der WebGL-2-Shader modelliert Lichtablenkung, glühende Materie und einen beleuchteten Planeten. Die Darstellung ist künstlerisch vereinfacht. Ohne WebGL 2 übernimmt Canvas 2D. Die Spielseite lädt ihre Grafik und Module lokal. Das ältere Blender-Modell samt Lizenz bleibt im Ordner `blender/` archiviert.
+Three.js rendert die Station, das Schiff und den Flugkurs mit WebGL. Der GLTFLoader lädt das Sternenfeld von Loïc Norgeot aus `blender/need_some_space/`. Ein eigener Shader berechnet das Schwarze Loch und die leuchtende Akkretionsscheibe aus der jeweiligen Kameraperspektive. Die Bibliotheken und das Modell liegen im Repository.
+
+Bei den Flugrätseln verwenden Vorschau und Flug dasselbe vereinfachte Newton-Modell mit Zeitschritten von 1/120 Sekunde. Für den Hintergrund der Laborseite steht neben WebGL 2 auch Canvas 2D zur Verfügung.
 
 ### 🌐 Cross-Platform Design
 - Automatische Anpassung an Fenstergröße
@@ -153,9 +180,11 @@ python -m http.server 8000
 - **Kamera-Presets**: `js/modules/camera.js` neue Positionen definieren
 - **Partikel-Systeme**: `js/modules/particles.js` erweitern
 
-### Event Horizon entwickeln
+### Spiel und Labor entwickeln
 
-- `pages/play/modules/GameEngine.js` verbindet Bedienung, Spielfortschritt und Szenen.
+- `pages/play/modules/GameEngine.js` steuert Eingaben, Kamera, Spielablauf und Bestzeit.
+- `Station.js`, `Starship.js`, `Worlds.js` und `BlackHole.js` bauen die 3D-Welt auf. `Course.js` definiert Etappen, Tore und Asteroidengürtel.
+- `OrbitalGame.js` steuert die Laborseite. `Daily.js` erzeugt den Tagesflug.
 - `Orbit.js` definiert die Missionen und berechnet die Flugbahn. `Flight.js` zeichnet das Flugfeld.
 - `Cosmos.js` enthält den Shader und die 2D-Alternative. `Sound.js` erzeugt die Klänge mit Web Audio.
 - `Lab.js` verbindet die fünf Experimente mit ihren Reglern.
@@ -204,7 +233,7 @@ export const CAMERA_PRESETS = {
 - **Partikel-Count**: In `decorations.js` anpassbar (Standard: 600)
 - **Bloom-Qualität**: In `scene.js` konfigurierbar
 
-### Event Horizon
+### Flugrätsel
 - Die Auflösung der Hintergrundgrafik sinkt automatisch, wenn das Rendern zu lange dauert.
 - Der Browser pausiert den Flug beim Wechsel in einen anderen Tab.
 
@@ -216,12 +245,12 @@ export const CAMERA_PRESETS = {
 
 ### Performance-Probleme  
 - **Portfolio**: `devicePixelRatio` in `scene.js` reduzieren
-- **Event Horizon** · WebGL 2 und Hardwarebeschleunigung im Browser prüfen.
+- **Space Adventure 3D** · WebGL und Hardwarebeschleunigung im Browser prüfen.
 
 ### Module nicht gefunden
 - **Problem**: Import-Pfade incorrect
 - **Portfolio**: Relative Pfade von `main.js` aus prüfen
-- **Event Horizon** · Lokale Pfade in `pages/play/modules/` prüfen
+- **Space Adventure 3D** · Lokale Pfade in `pages/play/modules/` und `pages/play/vendor/` prüfen
 
 ### GitHub Pages Deployment
 - **Problem**: Paths funktionieren lokal aber nicht auf GitHub Pages

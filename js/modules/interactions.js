@@ -186,6 +186,7 @@ export function initializePortalInteraction(portalMesh, cameraRef, portalUniform
   
   // Event Listener für Maus/Touch-Klicks
   window.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('.game-shortcut')) return;
     const currentTime = performance.now();
     interactionStats.clicks++;
     
@@ -866,8 +867,7 @@ function handleMenuClick(itemId, itemText) {
   switch(itemId) {
     case 'play':
       console.log('🚀 Navigiere zu Play-Sektion...');
-       window.open('pages/play/01_index.html', '_blank');
-      break;
+      window.open('pages/play/01_index.html', '_blank', 'noopener');
       break;
       
     case 'überMich':
