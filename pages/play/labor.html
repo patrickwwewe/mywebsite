@@ -42,9 +42,9 @@
     <button id="back" class="plain" hidden><svg class="flip"><use href="#arrow"/></svg>Menü</button>
     <div class="tools">
       <a class="plain portfolio" href="../../index.html"><svg class="flip"><use href="#arrow"/></svg>Portfolio</a>
-      <button id="audio" class="icon" aria-label="Ton einschalten" title="Ton einschalten"><svg><use href="#quiet"/></svg></button>
-      <button id="full" class="icon" aria-label="Vollbild" title="Vollbild"><svg><use href="#expand"/></svg></button>
-      <button id="info" class="icon" aria-label="Anleitung" title="Anleitung"><svg><use href="#help"/></svg></button>
+      <button id="audio" disabled class="icon" aria-label="Ton einschalten" title="Ton einschalten"><svg><use href="#quiet"/></svg></button>
+      <button id="full" disabled class="icon" aria-label="Vollbild" title="Vollbild"><svg><use href="#expand"/></svg></button>
+      <button id="info" disabled class="icon" aria-label="Anleitung" title="Anleitung"><svg><use href="#help"/></svg></button>
     </div>
   </header>
 
@@ -52,16 +52,17 @@
     <section class="intro">
       <div class="eyebrow"><i></i> Physiklabor · Patrick Eder</div>
       <h1><img src="art/title.svg" width="606" height="165" alt="Event Horizon"></h1>
-      <p>Plane deine Flugbahn in sechs Rätseln, meistere den Tagesflug oder erkunde fünf Experimente.</p>
+      <p id="labStatus" role="status">Das Physiklabor wird geladen …</p>
+      <p id="labIntro" hidden>Plane deine Flugbahn in sechs Rätseln, meistere den Tagesflug oder erkunde fünf Experimente.</p>
       <div class="actions">
-        <button id="start" class="primary"><svg><use href="#play"/></svg><span>Flugrätsel</span></button>
-        <button id="lab"><svg><use href="#atom"/></svg>Experimente</button>
-        <button id="daily"><svg><use href="#planet"/></svg>Tagesflug</button>
+        <button id="start" disabled class="primary"><svg><use href="#play"/></svg><span>Flugrätsel</span></button>
+        <button id="lab" disabled><svg><use href="#atom"/></svg>Experimente</button>
+        <button id="daily" disabled><svg><use href="#planet"/></svg>Tagesflug</button>
       </div>
     </section>
     <footer>
-      <button id="mapOpen" class="plain"><svg><use href="#map"/></svg>Missionen <span id="completed">0 / 6</span><span id="progress"></span></button>
-      <button id="guide" class="plain"><svg><use href="#help"/></svg>So spielst du</button>
+      <button id="mapOpen" disabled class="plain"><svg><use href="#map"/></svg>Missionen <span id="completed">0 / 6</span><span id="progress"></span></button>
+      <button id="guide" disabled class="plain"><svg><use href="#help"/></svg>So spielst du</button>
     </footer>
   </main>
 
@@ -101,6 +102,12 @@
     <div id="modalBody"></div>
   </dialog>
   <noscript>Bitte aktiviere JavaScript, um Event Horizon zu spielen.</noscript>
-  <script type="module" src="modules/OrbitalGame.js"></script>
+  <script type="module" src="modules/OrbitalGame.js?v=2"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const status = document.getElementById('labStatus');
+      if (!status.hidden) status.textContent = 'Das Labor konnte nicht geladen werden. Bitte lade die Seite neu.';
+    });
+  </script>
 </body>
 </html>

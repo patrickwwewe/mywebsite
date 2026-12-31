@@ -509,5 +509,8 @@ document.addEventListener('visibilitychange',()=>{
     sound.setHidden(document.hidden);
 });
 progress();
+$('labStatus').hidden = true;
+$('labIntro').hidden = false;
+document.querySelectorAll('#home button, .tools button').forEach(button => button.disabled = false);
 if (location.hash === '#experimente') labList();
 requestAnimationFrame(animate);
