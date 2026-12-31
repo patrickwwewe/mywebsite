@@ -1,0 +1,140 @@
+// Startfrequenz, Zielfrequenz, Dauer, Pegel, Versatz und Wellenform.
+const cues = new Map([
+    ['click', [[740, 520, .065, .055]]],
+    ['launch', [[82, 330, .48, .105, 0, 'triangle'], [165, 660, .58, .048, .04]]],
+    ['collect', [[660, 660, .24, .085], [988, 988, .42, .067, .072]]],
+    ['win', [330, 494, 660, 831, 988].map((hz, i) => [hz, hz, .95, .084, i * .12])],
+    ['crash', [[185, 36, .51, .21, 0, 'triangle'], [790, 47, .16, .08, 0, 'sawtooth']]],
+    ['lost', [[330, 110, 1.15, .09], [247, 82, 1.35, .074, .1]]],
+    ['pause', [[440, 330, .18, .067]]],
+    ['resume', [[330, 440, .18, .067]]]
+]);
+
+export class Sound {
+    constructor() {
+        this.enabled = false;
+        this.hidden = false;
+        this.intensity = 0;
+        this.voices = new Set();
+    }
+
+    setEnabled(on) {
+        if (on && !this.ctx) {
+            const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
+            if (!Context) return;
+            try {
+                this.ctx = new Context();
+                this.setup();
+            } catch {
+                this.ctx?.close().catch(() => {});
+                this.ctx = null;
+                return;
+            }
+        }
+        this.enabled = Boolean(on);
+        this.sync();
+    }
+
+    setHidden(flag) {
+        this.hidden = Boolean(flag);
+        this.sync();
+    }
+
+    sync() {
+        const ctx = this.ctx;
+        if (!ctx) return;
+        clearTimeout(this.sleepTimer);
+        const active = this.enabled && !this.hidden;
+        const now = ctx.currentTime;
+        this.master.gain.setTargetAtTime(active ? .65 : 0, now, .012);
+        if (active) {
+            ctx.resume().catch(() => {});
+        } else {
+            for (const voice of this.voices) voice.stop(now + .08);
+            this.sleepTimer = setTimeout(() => ctx.suspend().catch(() => {}), 400);
+        }
+    }
+
+    setup() {
+        const ctx = this.ctx;
+        this.master = ctx.createGain();
+        this.master.gain.value = 0;
+        this.master.connect(ctx.destination);
+        this.bus = ctx.createGain();
+        this.bus.connect(this.master);
+
+        // Zwei leise, seitlich versetzte Reflexionen.
+        for (const [seconds, pan] of [[.113, -.7], [.191, .7]]) {
+            const delay = ctx.createDelay();
+            delay.delayTime.value = seconds;
+            const wet = ctx.createGain();
+            wet.gain.value = .105;
+            this.bus.connect(delay).connect(wet);
+            if (ctx.createStereoPanner) {
+                const stereo = ctx.createStereoPanner();
+                stereo.pan.value = pan;
+                wet.connect(stereo).connect(this.master);
+            } else {
+                wet.connect(this.master);
+            }
+        }
+
+        // Leicht verstimmte Quinten erzeugen eine langsame Schwebung.
+        const bed = ctx.createGain();
+        bed.gain.value = .022;
+        bed.connect(this.bus);
+        for (const hz of [82.41, 123.47, 123.62]) {
+            const tone = ctx.createOscillator();
+            tone.frequency.value = hz;
+            tone.connect(bed);
+            tone.start();
+        }
+        this.engine = ctx.createOscillator();
+        this.engine.type = 'triangle';
+        this.thrust = ctx.createGain();
+        this.thrust.gain.value = 0;
+        this.engine.connect(this.thrust).connect(this.bus);
+        this.engine.start();
+        this.updateFlight();
+    }
+
+    setFlight(intensity) {
+        const value = Math.max(0, Math.min(1, Number(intensity) || 0));
+        if (value === this.intensity) return;
+        this.intensity = value;
+        if (this.ctx) this.updateFlight();
+    }
+
+    updateFlight() {
+        const now = this.ctx.currentTime;
+        this.engine.frequency.setTargetAtTime(55 + 110 * this.intensity, now, .085);
+        this.thrust.gain.setTargetAtTime(.085 * this.intensity, now, .055);
+    }
+
+    play(event) {
+        const notes = cues.get(event);
+        if (!this.enabled || this.hidden || !notes) return;
+        const ctx = this.ctx;
+        const now = ctx.currentTime;
+        for (const [from, to, duration, level, offset = 0, type = 'sine'] of notes) {
+            const start = now + offset;
+            const voice = ctx.createOscillator();
+            const gain = ctx.createGain();
+            voice.type = type;
+            voice.frequency.setValueAtTime(from, start);
+            voice.frequency.exponentialRampToValueAtTime(to, start + duration * .78);
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(level, start + .008);
+            gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+            voice.connect(gain).connect(this.bus);
+            this.voices.add(voice);
+            voice.onended = () => {
+                this.voices.delete(voice);
+                voice.disconnect();
+                gain.disconnect();
+            };
+            voice.start(start);
+            voice.stop(start + duration);
+        }
+    }
+}

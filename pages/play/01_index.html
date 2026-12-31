@@ -1,173 +1,105 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
-    <head>
-        <meta charset ="UTF-8">
-        <meta name ="viewport" content="width=device-width, initial-scale=1.0">
-        <title>space adventure</title>
-    <!--========================================= -->
-    <!-- 🔗 CSS-DATEI VERKNÜPFEN                  -->
-    <!-- ========================================= -->
-    <link rel="stylesheet" href="01_index.css">
-       <!-- OPTIONAL: Fallback für ältere Browser -->
-    <style>
-        /* Nur für Browser-Kompatibilität (Safari) */
-        .ui-panel {
-            -webkit-backdrop-filter: blur(10px); /* Safari-Support */
-            backdrop-filter: blur(10px);         /* Standard */
-        }
-    </style>
-    </head>
-    <body>
-        <!--
-    ==========================================
-    👁️ BODY BEREICH - SICHTBARER INHALT
-    ========================================== -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04070e">
+  <meta name="description" content="Plane deinen Flug um schwarze Löcher. Sechs Missionen und fünf interaktive Physikexperimente von Patrick Eder.">
+  <title>Event Horizon · Space Adventure – Patrick Eder</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="art/horizon.webp" as="image">
+  <link rel="stylesheet" href="01_index.css">
+</head>
+<body data-view="home">
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="planet" viewBox="0 0 40 40">
+      <path d="M7.4 22.2a13 13 0 0 1 22.9-10.4M32.6 17.8A13 13 0 0 1 9.7 28.2" stroke-width="2.7"/>
+      <ellipse cx="20" cy="20" rx="20" ry="4.3" transform="rotate(-27 20 20)" stroke-width="2.1"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.5a1 1 0 0 1 1.5-.85l13 7.5a1 1 0 0 1 0 1.7l-13 7.5A1 1 0 0 1 6 19.5Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+    <symbol id="quiet" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM17 10l5 5m0-5-5 5"/></symbol>
+    <symbol id="loud" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9q2 3 0 6m3-9q5 6 0 12"/></symbol>
+    <symbol id="atom" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(45 12 12)"/>
+      <ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(-45 12 12)"/>
+      <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
+    </symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.5q-1.6 1-1.6 2.5m0 2.7v.1"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 .8 6M4 4v6h6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="map" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8H7a2.5 2.5 0 0 1 0-5h7"/><circle cx="5" cy="18" r="2"/><circle cx="16" cy="5" r="2"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="m5 11 7-7 7 7m-7-7v16"/></symbol>
+  </svg>
 
-    <!--
-    ==========================================
-    🔄 LOADING SCREEN - LADE-BILDSCHIRM
-    ==========================================
-    -->
-    <!-- LOADING SCREEN - Korrigiert -->
-    <div id="loadingOverlay">
-        <div class="loading-content">
-            <div class="loading-title">🚀 SPACE ADVENTURE</div>
-            <div>Lade 3D-Assets...</div>
-            
-            <div class="loading-progress">
-                <div class="loading-progress-bar" id="loadingBar"></div>
-            </div>
-            
-            <div id="loadingText">Initialisiere Game Engine...</div>
-            <div class="error-message" id="errorDisplay" style="display: none;"></div>
-        </div>
+  <canvas id="cosmos" aria-hidden="true"></canvas>
+  <header>
+    <a class="brand" href="../../index.html" title="Zu Patrick Eders Portfolio"><svg><use href="#planet"/></svg>Space Adventure</a>
+    <button id="back" class="plain" hidden><svg class="flip"><use href="#arrow"/></svg>Menü</button>
+    <div class="tools">
+      <a class="plain portfolio" href="../../index.html"><svg class="flip"><use href="#arrow"/></svg>Portfolio</a>
+      <button id="audio" class="icon" aria-label="Ton einschalten" title="Ton einschalten"><svg><use href="#quiet"/></svg></button>
+      <button id="full" class="icon" aria-label="Vollbild" title="Vollbild"><svg><use href="#expand"/></svg></button>
+      <button id="info" class="icon" aria-label="Anleitung" title="Anleitung"><svg><use href="#help"/></svg></button>
     </div>
+  </header>
 
-    <!-- GAME UI - Korrigiert -->
-    <div id="gameUI">
-        <!-- Stats Panel (oben links) -->
-        <div class="ui-panel top-left">
-            <div class="stat-item">
-                <span>Level:</span>
-                <span id="levelValue">1</span>
-            </div>
-        </div>
-        
-        <!-- Performance Panel (oben rechts) -->
-        <div class="ui-panel top-right">
-            <div class="stat-item">
-                <span>FPS:</span>
-                <span id="fpsValue">60</span>
-            </div>
-        </div>
+  <main id="home">
+    <section class="intro">
+      <div class="eyebrow"><i></i> Ein Spiel von Patrick Eder</div>
+      <h1><img src="art/title.svg" width="606" height="165" alt="Event Horizon"></h1>
+      <p>Fliege am Rand eines Schwarzen Lochs. Sammle die Signale und erreiche das Sprungtor.</p>
+      <div class="actions">
+        <button id="start" class="primary"><svg><use href="#play"/></svg><span>Spiel starten</span></button>
+        <button id="lab"><svg><use href="#atom"/></svg>Physiklabor</button>
+      </div>
+    </section>
+    <footer>
+      <button id="mapOpen" class="plain"><svg><use href="#map"/></svg>Missionen <span id="completed">0 / 6</span><span id="progress"></span></button>
+      <button id="guide" class="plain"><svg><use href="#help"/></svg>So spielst du</button>
+    </footer>
+  </main>
 
-        <!-- Controls Panel (unten mitte) -->
-        <div class="ui-panel bottom-center">
-            <h3> Spiel wird noch gebaut-</h3>
-            <h3>Steuerung funktioniert nicht</h3>
-            <div class="controls-grid">
-                <div><strong>WASD:</strong> Bewegen</div>
-                <div><strong>SPACE:</strong> Springen</div>
-                <div><strong>SHIFT:</strong> Rennen</div>
-                <div><strong>Maus:</strong> Kamera</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================= -->
-    <!-- 📚 EXTERNE JAVASCRIPT-BIBLIOTHEKEN LADEN -->
-    <!-- ========================================= -->
-    
-    <!-- THREE.JS CORE - Das Herzstück für 3D-Grafiken -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    
-    <!-- THREE.JS GLTF LOADER - Für .glb Dateien -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-
-    <!-- ========================================= -->
-    <!-- 🎮 UNSERE GAME MODULE                    -->
-    <!-- ========================================= -->
-    
-    <!-- GameEngine = Haupt-Klasse, lädt und zeigt das GLB-Modell -->
-    <script src="modules/GameEngine.js"></script>
-
-    <!-- ========================================= -->
-    <!-- 🚀 SPIEL STARTEN                         -->
-    <!-- ========================================= -->
-    <script>
-        // GLOBALE SPIEL-VARIABLE
-        let spaceAdventure = null;
-
-        // SPIEL INITIALISIEREN
-        async function initGame() {
-            try {
-                console.log("🚀 Starting Space Adventure Game...");
-                
-                // GameEngine erstellen und starten
-                spaceAdventure = new GameEngine();
-                await spaceAdventure.initialize();
-                
-                console.log("✅ Game initialized successfully!");
-                
-            } catch (error) {
-                console.error("❌ Game initialization failed:", error);
-                
-                // Fehler im UI anzeigen
-                const errorDisplay = document.getElementById('errorDisplay');
-                if (errorDisplay) {
-                    errorDisplay.textContent = `Fehler: ${error.message}`;
-                    errorDisplay.style.display = 'block';
-                }
-            }
-        }
-
-        // ERROR HANDLING
-        window.addEventListener('error', (event) => {
-            console.error('Global Error:', event.error);
-        });
-
-        window.addEventListener('unhandledrejection', (event) => {
-            console.error('Unhandled Promise Rejection:', event.reason);
-        });
-
-        // SPIEL STARTEN wenn Seite geladen ist
-        window.addEventListener('load', initGame);
-
-        // FENSTER-RESIZE behandeln
-        window.addEventListener('resize', () => {
-            if (spaceAdventure) {
-                spaceAdventure.handleResize();
-            }
-        });
-
-        // DEBOUNCED Resize-Behandlung - verhindert zu viele Updates
-        let resizeTimeout;
-        let lastWindowSize = { width: window.innerWidth, height: window.innerHeight };
-        
-        function debouncedResize() {
-            clearTimeout(resizeTimeout);
-            resizeTimeout = setTimeout(() => {
-                const currentSize = { width: window.innerWidth, height: window.innerHeight };
-                
-                // Nur bei signifikanten Änderungen (>10px) reagieren
-                const widthDiff = Math.abs(currentSize.width - lastWindowSize.width);
-                const heightDiff = Math.abs(currentSize.height - lastWindowSize.height);
-                
-                if (widthDiff > 10 || heightDiff > 10) {
-                    console.log(`🔄 Größenänderung: ${lastWindowSize.width}x${lastWindowSize.height} → ${currentSize.width}x${currentSize.height}`);
-                    
-                    lastWindowSize = currentSize;
-                    
-                    if (spaceAdventure) {
-                        spaceAdventure.handleResize();
-                    }
-                }
-            }, 100); // 100ms Debounce
-        }
-
-        // Nur bei echten Window-Resize Events reagieren
-        window.addEventListener('resize', debouncedResize);
-    </script>
-
-    </body>
+  <main id="console" hidden>
+    <section class="brief">
+      <div>
+        <button id="sector" class="plain eyebrow"></button>
+        <h2 id="title"></h2>
+      </div>
+      <div class="readout"><span id="objective"></span><strong id="telemetry"></strong></div>
+    </section>
+    <section id="stage">
+      <canvas id="field" aria-label="Flugfeld"></canvas>
+      <div id="notice" role="status" hidden></div>
+    </section>
+    <section id="deck">
+      <div id="ranges">
+        <label><span></span><output></output><input type="range" id="a"></label>
+        <label><span></span><output></output><input type="range" id="b"></label>
+      </div>
+      <div id="pilot" hidden>
+        <button data-key="left" aria-label="Links"><svg class="flip"><use href="#arrow"/></svg></button>
+        <button data-key="thrust"><svg><use href="#up"/></svg> Schub</button>
+        <button data-key="right" aria-label="Rechts"><svg><use href="#arrow"/></svg></button>
+      </div>
+      <div class="commands">
+        <button id="resetFlight" class="icon" title="Neu starten (R)" aria-label="Neu starten"><svg><use href="#reset"/></svg></button>
+        <button id="go" class="primary"></button>
+      </div>
+    </section>
+    <div class="hint"><span id="hint"></span><button class="plain" id="assist">Flughilfe</button></div>
+  </main>
+  <dialog aria-labelledby="modalTitle">
+    <button class="icon" id="closeDialog" aria-label="Schließen"><svg><use href="#close"/></svg></button>
+    <div id="modalLabel" class="eyebrow"></div>
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody"></div>
+  </dialog>
+  <noscript>Bitte aktiviere JavaScript, um Event Horizon zu spielen.</noscript>
+  <script type="module" src="modules/GameEngine.js"></script>
+</body>
 </html>

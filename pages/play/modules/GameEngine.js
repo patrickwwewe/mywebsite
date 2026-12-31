@@ -1,563 +1,492 @@
-/* ========================================== */
-/* 🎮 GAMEENGINE.JS - HAUPTSPIEL-LOGIK       */
-/* 🎯 Zweck: Lädt das GLB-Modell und zeigt es*/
-/*          mit schwarzem Hintergrund an     */
-/* ========================================== */
+import { Universe } from './Cosmos.js';
+import { Sound } from './Sound.js';
+import { DT, missions, trace } from './Orbit.js';
+import { drawFlight, seconds, ship } from './Flight.js';
+import { experiments } from './Lab.js';
 
-class GameEngine {
-    constructor() {
-        // Three.js Basis-Komponenten
-        this.scene = null;           // 3D-Szene (wo alle Objekte leben)
-        this.camera = null;          // Kamera (unsere Sicht)
-        this.renderer = null;        // Renderer (zeichnet alles)
-        this.model = null;           // Unser GLB-Modell
-        this.isLoaded = false;       // Ist alles geladen?
-        
-        console.log("🚀 GameEngine erstellt");
-    }
+const $ = id => document.getElementById(id);
+const field = $('field'), ctx = field.getContext('2d');
+const modal = document.querySelector('dialog');
+const universe = new Universe($('cosmos'));
+const sound = new Sound();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const ranges = [$('a'), $('b')], keys = {};
+const number = i => String(i + 1).padStart(2,'0');
+const icon = (id, flip=false) => `<svg aria-hidden="true" class="${flip?'flip':''}"><use href="#${id}"/></svg>`;
+const text = (el,s) => { if (el.textContent !== s) el.textContent = s; };
+const signals = mask => mask.toString(2).split('1').length - 1;
+const storageKey = 'space-adventure.event-horizon.v1';
+let best = [];
+try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(saved)) best = missions.map((_,i) => Number.isInteger(saved[i]) && saved[i]>0 ? saved[i] : 0);
+} catch { /* Storage is optional in private browsing. */ }
 
-    // HAUPT-INITIALISIERUNG
-    async initialize() {
-        console.log("🔧 Initialisiere GameEngine...");
-        
-        try {
-            // Schritt für Schritt Setup
-            this.setupRenderer();       // Renderer erstellen
-            this.setupScene();         // Szene erstellen  
-            this.setupCamera();        // Kamera positionieren
-            this.setupLighting();      // Beleuchtung hinzufügen
-            
-            // GLB-Modell laden
-            await this.loadModel();
-            
-            // Game Loop starten
-            this.startGameLoop();
-            
-            // Loading Screen verstecken
-            this.hideLoadingScreen();
-            
-            this.isLoaded = true;
-            console.log("✅ GameEngine erfolgreich initialisiert!");
-            
-        } catch (error) {
-            console.error("❌ Fehler beim Initialisieren:", error);
-            this.showError(error.message);
-        }
-    }
+let vertical = false;
+let view = 'home', index = 0, running = false, started = false, finished = false;
+let path, frame, lastPath, elapsed, attempts, effects, simulation;
+let time = 0, previous = 0, resultTime = null, controls = [], jumpStart = null;
+const aim = [
+    {label:'Winkel', min:-85, max:85, step:1, unit:'°'},
+    {label:'Schub', min:20, max:100, step:1, unit:' %'}
+];
+const isLander = () => view === 'lab' && !experiments[index].controls;
+const completed = () => best.filter(Boolean).length;
+const nextMission = () => completed() === missions.length ? 0 : completed();
 
-    // RENDERER SETUP - WO WIRD GEZEICHNET?
-    setupRenderer() {
-        console.log("🖼️ Erstelle Renderer...");
-        
-        // WebGL Renderer mit PREMIUM-Qualität für Ultra-Schärfe
-        this.renderer = new THREE.WebGLRenderer({ 
-            antialias: true,           // Glatte Kanten
-            alpha: true,               // Transparenz möglich
-            powerPreference: "high-performance", // Beste GPU-Performance
-            precision: "highp",        // Höchste Präzision
-            stencil: false,            // Deaktiviert für Performance
-            depth: true,               // Tiefenpuffer aktiviert
-            logarithmicDepthBuffer: true, // Bessere Tiefenauflösung
-            preserveDrawingBuffer: false // Performance-Optimierung
-        });
-        
-        // ULTRA-HOCHAUFLÖSENDER Canvas - extrem scharf bei allen Zoom-Levels
-        const baseWidth = window.innerWidth;
-        const baseHeight = window.innerHeight;
-        
-        // EXTREME Render-Scale für perfekte Schärfe bei allen Zoom-Levels
-        // Strategy: Überkompensation um sichtbare Unterschiede zu eliminieren
-        let renderScale;
-        if (baseWidth > 2500) renderScale = 6.0; // Extrem reingezoomt = 6x Auflösung
-        else if (baseWidth > 2000) renderScale = 5.0; // Sehr reingezoomt = 5x Auflösung
-        else if (baseWidth > 1500) renderScale = 4.0; // Mittel reingezoomt = 4x Auflösung
-        else if (baseWidth > 1000) renderScale = 3.5; // Normal = 3.5x Auflösung
-        else if (baseWidth > 800) renderScale = 3.0; // Leicht rausgezoomt = 3x Auflösung
-        else renderScale = 2.5; // Stark rausgezoomt = 2.5x Auflösung
-        
-        const renderWidth = Math.floor(baseWidth * renderScale);
-        const renderHeight = Math.floor(baseHeight * renderScale);
-        
-        // Renderer intern auf ULTRA-hohe Auflösung
-        this.renderer.setPixelRatio(1.0); // Kein Browser-Scaling
-        this.renderer.setSize(renderWidth, renderHeight, false);
-        
-        // Canvas DOM-Element auf Anzeige-Größe (Browser skaliert runter)
-        this.renderer.domElement.style.width = baseWidth + 'px';
-        this.renderer.domElement.style.height = baseHeight + 'px';
-        
-        console.log(`🎯 Ultra-Sharp: Render ${renderWidth}x${renderHeight} → Display ${baseWidth}x${baseHeight} (${renderScale}x Scale)`);
-        
-        // HORROR-HINTERGRUND: Fast schwarz mit minimalem Lila-Hauch
-        this.renderer.setClearColor(0x0d0518, 1); // Sehr dunkles Lila-Schwarz - bedrohlich aber sichtbar
-        
-        // Schatten aktivieren
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        
-        // Canvas zum HTML hinzufügen
-        this.renderer.domElement.id = 'gameCanvas';
-        document.body.appendChild(this.renderer.domElement);
-        
-        console.log("✅ Renderer erstellt");
-    }
+function progress() {
+    text($('completed'), completed() + ' / ' + missions.length);
+    $('progress').innerHTML = missions.map((_,i) => `<i class="${best[i]?'done':''}"></i>`).join('');
+    text($('start').querySelector('span'), nextMission() ? 'Weiterspielen' : 'Spiel starten');
+}
 
-    // SZENE SETUP - DIE 3D-WELT
-    setupScene() {
-        console.log("🌍 Erstelle 3D-Szene...");
-        
-        this.scene = new THREE.Scene();
-        
-        // HORROR-NEBEL: Dicht und bedrohlich, aber nicht komplett verdeckend
-        this.scene.fog = new THREE.Fog(0x0d0518, 50, 180); // Sehr dunkler Nebel, Horror-Atmosphäre
-        
-        console.log("✅ Szene erstellt");
-    }
+function releaseKeys() {
+    for (const key of Object.keys(keys)) keys[key]=false;
+    document.querySelectorAll('.firing').forEach(el => el.classList.remove('firing'));
+    sound.setFlight(0);
+}
 
-    // KAMERA SETUP - HORROR PERSPEKTIVE
-    setupCamera() {
-        console.log("📹 Positioniere Horror-Kamera...");
-        
-        // Weitwinkel-Kamera für DRAMATISCHEN Effekt
-        this.camera = new THREE.PerspectiveCamera(
-            90,                                    // BREITES FOV für Angst-Effekt
-            window.innerWidth / window.innerHeight, // Seitenverhältnis
-            0.01,                                  // SEHR NAH für Intensität
-            10000                                  // SEHR WEIT für Riesigkeit
-        );
-        
-        // DRAMA-KAMERA: Von unten nach oben blickend (macht alles RIESIG)
-        this.camera.position.set(0, -20, 15);   // Tief unten positioniert
-        this.camera.lookAt(0, 0, 0);            // Blickt nach oben zum schwarzen Loch
-        
-        console.log("✅ Horror-Kamera bereit - Weitwinkel für maximale Wirkung!");
-    }
+function setView(name) {
+    modal.close();
+    releaseKeys();
+    running = started = finished = false;
+    resultTime = jumpStart = null;
+    simulation = null;
+    document.body.dataset.view = view = name;
+    $('home').hidden = name !== 'home';
+    $('console').hidden = $('back').hidden = name === 'home';
+    $('notice').hidden = true;
+    window.scrollTo(0,0);
+    if (name==='home') progress();
+    else sizeField();
+}
 
-    // PERFEKTE HORROR-BALANCE: Sichtbar aber BEDROHLICH
-    setupLighting() {
-        console.log("💡 Erstelle BALANCE zwischen Sichtbarkeit und Horror...");
-        
-        // MINIMALE Ambient-Beleuchtung - nur damit es nicht komplett verschwindet
-        const ambientLight = new THREE.AmbientLight(0x1a0033, 0.12); // Sehr schwach, dunkles Lila
-        this.scene.add(ambientLight);
-        
-        // SUBTILES UNTEN-LICHT - nur gerade genug für Sichtbarkeit
-        const bottomLight = new THREE.DirectionalLight(0x440088, 0.3); // Gedämpftes Lila
-        bottomLight.position.set(0, -80, 10); // Von unten-schräg
-        bottomLight.target.position.set(0, -10, 0); // Zielt auf unteren Teil
-        this.scene.add(bottomLight);
-        this.scene.add(bottomLight.target);
-        
-        // DRAMATISCHES RIM-LIGHT - erzeugt UNHEIMLICHE Silhouette
-        const rimLight = new THREE.DirectionalLight(0x6600aa, 0.6); // Stärkeres Lila
-        rimLight.position.set(0, 20, -100); // Von hinten-oben
-        rimLight.target.position.set(0, 0, 0);
-        this.scene.add(rimLight);
-        this.scene.add(rimLight.target);
-        
-        // HORROR-SPOT von oben - DRAMATISCHER Schatten
-        const horrorSpot = new THREE.SpotLight(0x0088cc, 0.8, 250, Math.PI / 3, 0.5); // Breiter Kegel
-        horrorSpot.position.set(0, 100, 80); // Hoch oben
-        horrorSpot.target.position.set(0, 0, 0); // Zielt ins Zentrum
-        horrorSpot.castShadow = true;
-        // Schatten-Qualität für DRAMATIK
-        horrorSpot.shadow.mapSize.width = 2048;
-        horrorSpot.shadow.mapSize.height = 2048;
-        this.scene.add(horrorSpot);
-        this.scene.add(horrorSpot.target);
-        
-        // BEDROHLICHES SEITENLICHT (nur eins, asymmetrisch für Unruhe)
-        const threatLight = new THREE.PointLight(0xaa0044, 0.4, 100); // Rötliches Licht
-        threatLight.position.set(-60, 10, 50); // Links-seitlich
-        this.scene.add(threatLight);
-        
-        console.log("✅ HORROR-BALANCE erreicht - Sichtbar aber MAXIMAL bedrohlich!");
-    }
+function sizeField() {
+    const {width,height} = $('stage').getBoundingClientRect();
+    if (!width || !height) return;
+    vertical = view==='flight' && height > width*1.04;
+    const w=vertical ? 640 : 1000, h=vertical ? 1000 : 640;
+    const scale = Math.min(width/w,height/h);
+    field.style.width = scale*w+'px';
+    field.style.height = scale*h+'px';
+    const ratio = Math.min(2.5,Math.max(1,scale*devicePixelRatio));
+    field.width = Math.round(ratio*w);
+    field.height = Math.round(ratio*h);
+    if (vertical) ctx.setTransform(0,-field.height/1000,field.width/640,0,0,field.height);
+    else ctx.setTransform(field.width/1000,0,0,field.height/640,0,0);
+}
+new ResizeObserver(sizeField).observe($('stage'));
 
-    // DEBUG: Datei-Zugriff testen
-    async debugFileAccess() {
-        const testPaths = [
-            '../../blender/need_some_space/need_some_space.glb',
-            '/mywebsite/blender/need_some_space/need_some_space.glb'
-        ];
-        
-        console.log("🔍 Debug: Teste Datei-Zugriff...");
-        
-        for (const path of testPaths) {
-            try {
-                const response = await fetch(path, { method: 'HEAD' });
-                console.log(`✅ ${path}: Status ${response.status} (${response.statusText})`);
-                if (response.ok) {
-                    console.log(`📊 Dateigröße: ${response.headers.get('content-length')} bytes`);
-                }
-            } catch (error) {
-                console.log(`❌ ${path}: ${error.message}`);
-            }
-        }
-    }
+function notice(message='') {
+    text($('notice'),message);
+    $('notice').hidden = !message;
+}
+function setControls(specs) {
+    controls = specs || [];
+    $('ranges').hidden = !specs;
+    $('pilot').hidden = !!specs;
+    controls.forEach(({label,min,max,step,value},i) => {
+        const input = ranges[i];
+        text(input.parentNode.querySelector('span'), label);
+        input.setAttribute('aria-label', label);
+        Object.assign(input,{min,max,step,value});
+        input.disabled=false;
+    });
+}
+function readControls() {
+    return controls.map(({unit},i)=>{
+        const value = ranges[i].valueAsNumber;
+        const s = String(value).replace('.',',')+(/^[a-zA-Z]/.test(unit)?' ':'')+unit;
+        text(ranges[i].parentNode.querySelector('output'),s);
+        ranges[i].setAttribute('aria-valuetext',s);
+        return value;
+    });
+}
 
-    // FALLBACK-PFADE wenn Hauptpfad fehlschlägt
-    async tryFallbackPaths() {
-        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-        
-        let fallbackPaths;
-        
-        if (isLocal) {
-            // Lokale Fallback-Pfade
-            fallbackPaths = [
-                '../../blender/need_some_space/need_some_space.glb',        // Standard relativ
-                '../../../blender/need_some_space/need_some_space.glb',     // Eine Ebene höher
-                '/blender/need_some_space/need_some_space.glb',             // Root absolut
-                'http://localhost:8000/blender/need_some_space/need_some_space.glb', // Vollständige lokale URL
-                './../../blender/need_some_space/need_some_space.glb',      // Mit ./
-                'blender/need_some_space/need_some_space.glb'               // Vom aktuellen Ordner
-            ];
-        } else {
-            // GitHub Pages Fallback-Pfade
-            fallbackPaths = [
-                // Cache-Busting URL (Timestamp um Cache zu umgehen)
-                `https://patrickwwewe.github.io/mywebsite/blender/need_some_space/need_some_space.glb?v=${Date.now()}`,
-                // GitHub Pages spezifische Pfade
-                '../../blender/need_some_space/need_some_space.glb',        // Standard relativ
-                '/mywebsite/blender/need_some_space/need_some_space.glb',   // GitHub Pages absolut
-                './../../blender/need_some_space/need_some_space.glb',      // Mit ./
-                '../../../blender/need_some_space/need_some_space.glb',     // Eine Ebene höher
-                'blender/need_some_space/need_some_space.glb',              // Vom aktuellen Ordner
-                '/blender/need_some_space/need_some_space.glb',             // Root absolut
-                'https://patrickwwewe.github.io/mywebsite/blender/need_some_space/need_some_space.glb', // Vollständige URL
-                // Zusätzliche GitHub Pages Varianten
-                window.location.origin + window.location.pathname.replace('/pages/play/01_index.html', '') + '/blender/need_some_space/need_some_space.glb'
-            ];
-        }
-        
-        for (const path of fallbackPaths) {
-            try {
-                console.log("🔄 Versuche Fallback-Pfad:", path);
-                this.updateLoadingText(`Versuche alternativen Pfad: ${path}`);
-                
-                const result = await new Promise((resolve, reject) => {
-                    const loader = new THREE.GLTFLoader();
-                    loader.load(
-                        path, 
-                        resolve, 
-                        // Progress callback
-                        (progress) => {
-                            console.log(`📊 Fallback Loading ${path}: ${(progress.loaded / progress.total * 100).toFixed(1)}%`);
-                        },
-                        // Error callback
-                        (error) => {
-                            console.log(`❌ Fallback Error für ${path}:`, error.message || error);
-                            reject(error);
-                        }
-                    );
-                });
-                
-                console.log("✅ Fallback erfolgreich:", path);
-                this.model = result.scene;
-                this.enhanceModelMaterials();
-                this.scene.add(this.model);
-                this.fitModelToView();
-                return result;
-                
-            } catch (error) {
-                console.log("❌ Fallback fehlgeschlagen:", path);
-                continue;
-            }
-        }
-        
-        throw new Error("Alle Fallback-Pfade fehlgeschlagen");
-    }
+function updateButton() {
+    const action = finished ? (view==='flight' && path.result==='win' ? 'Weiter' : 'Nochmal')
+        : running ? 'Pause' : started ? 'Fortsetzen' : view==='flight' ? 'Abflug' : 'Start';
+    $('go').innerHTML = icon(running?'pause':'play') + action;
+    ranges.forEach(input=>input.disabled = view==='flight' && started);
+    $('assist').disabled = view==='flight' && started;
+}
 
-    // PFAD-DETECTION für verschiedene Umgebungen
-    getModelPath() {
-        // Aktuelle URL analysieren
-        const currentUrl = window.location.href;
-        const isGitHubPages = currentUrl.includes('github.io') || currentUrl.includes('githubusercontent.com');
-        const isLocal = currentUrl.includes('file://') || currentUrl.includes('localhost') || currentUrl.includes('127.0.0.1');
-        
-        console.log("🌐 Umgebung erkannt:", {
-            url: currentUrl,
-            isGitHubPages,
-            isLocal,
-            hostname: window.location.hostname,
-            pathname: window.location.pathname,
-            protocol: window.location.protocol
-        });
-        
-        // Verschiedene Pfade für verschiedene Umgebungen
-        if (isGitHubPages) {
-            // GitHub Pages: Relativ vom aktuellen Pfad aus
-            // Aktuell: /mywebsite/pages/play/01_index.html
-            // Ziel:    /mywebsite/blender/need_some_space/need_some_space.glb
-            return '../../blender/need_some_space/need_some_space.glb';
-        } else if (isLocal) {
-            // Lokaler Pfad - teste mehrere Varianten für lokalen Server
-            const localPath = '../../blender/need_some_space/need_some_space.glb';
-            console.log("🏠 Lokaler Modus - verwende Pfad:", localPath);
-            return localPath;
-        } else {
-            // Fallback für andere Server
-            return '../../blender/need_some_space/need_some_space.glb';
-        }
-    }
+function prepare() {
+    releaseKeys();
+    frame = elapsed = 0;
+    effects = [];
+    resultTime = jumpStart = null;
+    started = running = finished = false;
+    notice();
+    updateButton();
+}
 
-    // GLB-MODELL LADEN
-    async loadModel() {
-        console.log("📦 Lade GLB-Modell...");
-        
-        // Loading Text aktualisieren
-        this.updateLoadingText("Lade 3D-Modell...");
-        
-        // Debug: Prüfe ob GLB-Datei existiert
-        await this.debugFileAccess();
-        
-        return new Promise((resolve, reject) => {
-            // GLTF Loader erstellen
-            const loader = new THREE.GLTFLoader();
-            
-            // GLB-Datei laden mit robustem Pfad
-            const modelPath = this.getModelPath();
-            console.log("🔍 Versuche GLB zu laden von:", modelPath);
-            
-            loader.load(
-                modelPath,
-                
-                // Erfolg-Callback
-                (gltf) => {
-                    console.log("✅ GLB-Modell geladen!", gltf);
-                    
-                    // Modell zur Szene hinzufügen
-                    this.model = gltf.scene;
-                    
-                    // MATERIAL-OPTIMIERUNG für bessere Sichtbarkeit
-                    this.enhanceModelMaterials();
-                    
-                    this.scene.add(this.model);
-                    
-                    // Modell-Größe anpassen (falls nötig)
-                    this.fitModelToView();
-                    
-                    resolve(gltf);
-                },
-                
-                // Progress-Callback
-                (progress) => {
-                    const percent = (progress.loaded / progress.total * 100);
-                    console.log(`📊 Loading: ${percent.toFixed(1)}%`);
-                    this.updateProgress(percent);
-                },
-                
-                // Fehler-Callback mit Fallback
-                (error) => {
-                    console.error("❌ Fehler beim Laden von:", modelPath, error);
-                    
-                    // Fallback-Pfade versuchen
-                    this.tryFallbackPaths().then(resolve).catch(() => {
-                        const errorMsg = `GLB-Modell nicht gefunden. Versucht: ${modelPath}`;
-                        console.error("❌", errorMsg);
-                        reject(new Error(errorMsg));
-                    });
-                }
-            );
-        });
-    }
+function plan() {
+    path = trace(missions[index],...readControls());
+    const ready = path.result==='win';
+    const count = missions[index].signals.length;
+    text($('telemetry'),ready ? 'Flugbahn passt · Bereit zum Start' :
+        `Signale auf Kurs  ${signals(path.points.at(-1).mask)} / ${count} · Tor verfehlt`);
+    text($('hint'),ready ? 'Die grüne Linie führt durch alle Signale ins Tor. Starte mit Abflug oder der Leertaste.'
+        : index===0 ? 'Erhöhe den Winkel, bis die Linie grün wird. Der Schub passt bereits.'
+        : 'Ziehe im Flugfeld zum Zielen. Verändere den Schub, um die Kurve anzupassen.');
+}
+function level(i) {
+    index = i;
+    const mission = missions[i];
+    setView('flight');
+    attempts=0;
+    lastPath=null;
+    $('sector').innerHTML = 'Mission '+number(i)+' / 06 '+icon('map');
+    text($('title'),mission.name);
+    text($('objective'),mission.signals.length===1 ? 'Sammle das goldene Signal und fliege ins türkise Tor.' :
+        `Sammle alle ${mission.signals.length} goldenen Signale und fliege ins türkise Tor.`);
+    setControls([{...aim[0],value:mission.angle},{...aim[1],value:mission.power}]);
+    text($('assist'),'Flughilfe');
+    prepare();
+    plan();
+}
 
-    // MATERIAL-VERBESSERUNG für bessere Sichtbarkeit
-    enhanceModelMaterials() {
-        if (!this.model) return;
-        
-        this.model.traverse((child) => {
-            if (child.isMesh && child.material) {
-                const material = child.material;
-                
-                // SUBTILES Eigenleuchten - sichtbar aber NICHT hell
-                if (material.emissive) {
-                    // Minimales Eigenleuchten nur für Kontur-Sichtbarkeit
-                    material.emissive.setHex(0x110022); // Sehr dunkles Lila-Leuchten
-                    material.emissiveIntensity = 0.08; // Sehr schwach
-                }
-                
-                // Erhöhe Metallic/Roughness für interessante Reflexionen
-                if (material.metalness !== undefined) {
-                    material.metalness = 0.8; // Mehr metallic
-                }
-                if (material.roughness !== undefined) {
-                    material.roughness = 0.3; // Weniger rau = mehr Reflexion
-                }
-                
-                // Material soll Licht besser empfangen
-                material.needsUpdate = true;
-            }
-        });
-        
-        console.log("✅ Material-Enhancement aktiviert - bessere Sichtbarkeit!");
-    }
+function experiment(i) {
+    index = i;
+    const lab = experiments[i];
+    setView('lab');
+    $('sector').innerHTML = 'Physiklabor / '+number(i)+' '+icon('map');
+    text($('title'),lab.name);
+    text($('objective'),lab.goal);
+    text($('hint'),lab.hint);
+    text($('assist'),'Experimente');
+    setControls(lab.controls);
+    prepare();
+    simulation=lab.create(...readControls());
+    if (!isLander() && !reduced.matches) toggle();
+}
 
-    // HORROR-MODELL: RIESIG UND BEDROHLICH MACHEN
-    fitModelToView() {
-        if (!this.model) return;
-        
-        // Bounding Box berechnen
-        const box = new THREE.Box3().setFromObject(this.model);
-        const size = box.getSize(new THREE.Vector3()).length();
-        const center = box.getCenter(new THREE.Vector3());
-        
-        // Modell zentrieren
-        this.model.position.x += (this.model.position.x - center.x);
-        this.model.position.y += (this.model.position.y - center.y);
-        this.model.position.z += (this.model.position.z - center.z);
-        
-        // HORROR-EFFEKT: Modell RIESIG machen!
-        const HORROR_SCALE = 8.0; // 8x größer = GIGANTISCH!
-        this.model.scale.set(HORROR_SCALE, HORROR_SCALE, HORROR_SCALE);
-        
-        // Modell etwas nach oben verschieben für BEDROHLICHE Wirkung
-        this.model.position.y += 15;
-        
-        // KAMERA BLEIBT UNTEN - macht das schwarze Loch ÜBERWÄLTIGEND
-        // (Kamera-Position wird NICHT verändert - bleibt bei -20, 15)
-        
-        console.log("✅ HORROR-MODELL: 8x vergrößert und bedrohlich positioniert!");
-        console.log(`🌌 Schwarzes Loch Größe: ${size * HORROR_SCALE} Einheiten`);
-    }
-
-    // HORROR GAME LOOP - BEDROHLICHE ANIMATION
-    startGameLoop() {
-        console.log("🔄 Starte HORROR Game Loop...");
-        
-        let time = 0; // Für Horror-Effekte
-        
-        const animate = () => {
-            requestAnimationFrame(animate);
-            time += 0.016; // ~60fps timing
-            
-            if (this.model && this.isLoaded) {
-                // LANGSAME, UNHEIMLICHE Rotation
-                this.model.rotation.y += 0.002; // Noch langsamer für mehr SPANNUNG
-                
-                // BEDROHLICHES Pulsieren - unregelmäßiger
-                const pulse = Math.sin(time * 0.3) * 0.15 + 1.0; // Langsameres, stärkeres Pulsieren
-                this.model.scale.setScalar(8.0 * pulse);
-                
-                // VERSTÖRENDES Kamera-Wackeln
-                this.camera.position.x = Math.sin(time * 0.08) * 0.8;
-                this.camera.position.z = 15 + Math.cos(time * 0.12) * 1.5;
-                this.camera.position.y = -20 + Math.sin(time * 0.05) * 0.5; // Leichtes Auf/Ab
-                
-                // HORROR-EFFEKT: Gelegentlich "Atmung" der Beleuchtung
-                const breathe = Math.sin(time * 0.2) * 0.1 + 0.9; // 0.8 bis 1.0
-                this.scene.traverse((object) => {
-                    if (object.isLight && object.type !== 'AmbientLight') {
-                        object.intensity *= breathe; // Lichter "atmen"
-                    }
-                });
-                
-                // KAMERA BLICKT IMMER ZUM SCHWARZEN LOCH (leicht versetzt für Unruhe)
-                const lookOffset = Math.sin(time * 0.1) * 2;
-                this.camera.lookAt(lookOffset, 0, 0);
-            }
-            
-            // Alles rendern
-            this.renderer.render(this.scene, this.camera);
-        };
-        
-        animate();
-        console.log("✅ HORROR Game Loop gestartet - Pulsierend und bedrohlich!");
-    }
-
-    // UI UPDATES
-    updateLoadingText(text) {
-        const element = document.getElementById('loadingText');
-        if (element) {
-            element.textContent = text;
-        }
-    }
-
-    updateProgress(percent) {
-        const bar = document.getElementById('loadingBar');
-        if (bar) {
-            bar.style.width = `${percent}%`;
-        }
-    }
-
-    hideLoadingScreen() {
-        const overlay = document.getElementById('loadingOverlay');
-        if (overlay) {
-            overlay.style.opacity = '0';
-            setTimeout(() => {
-                overlay.style.display = 'none';
-            }, 500);
-        }
-    }
-
-    showError(message) {
-        const errorDisplay = document.getElementById('errorDisplay');
-        if (errorDisplay) {
-            errorDisplay.textContent = message;
-            errorDisplay.style.display = 'block';
-        }
-    }
-
-    // FENSTER-RESIZE BEHANDELN - mit Pixel Ratio Update
-    handleResize() {
-        if (!this.camera || !this.renderer) return;
-        
-        // Kamera-Aspect aktualisieren
-        this.camera.aspect = window.innerWidth / window.innerHeight;
-        this.camera.updateProjectionMatrix();
-        
-        // ULTRA-HOCHAUFLÖSENDER Resize - dynamisch skaliert
-        const baseWidth = window.innerWidth;
-        const baseHeight = window.innerHeight;
-        
-        // EXTREME Scale - eliminiert alle sichtbaren Unterschiede
-        let renderScale;
-        if (baseWidth > 2500) renderScale = 6.0; // Extrem reingezoomt = 6x Auflösung
-        else if (baseWidth > 2000) renderScale = 5.0; // Sehr reingezoomt = 5x Auflösung
-        else if (baseWidth > 1500) renderScale = 4.0; // Mittel reingezoomt = 4x Auflösung
-        else if (baseWidth > 1000) renderScale = 3.5; // Normal = 3.5x Auflösung
-        else if (baseWidth > 800) renderScale = 3.0; // Leicht rausgezoomt = 3x Auflösung
-        else renderScale = 2.5; // Stark rausgezoomt = 2.5x Auflösung
-        
-        const renderWidth = Math.floor(baseWidth * renderScale);
-        const renderHeight = Math.floor(baseHeight * renderScale);
-        
-        // Renderer auf Ultra-Auflösung
-        this.renderer.setPixelRatio(1.0);
-        this.renderer.setSize(renderWidth, renderHeight, false);
-        
-        // Canvas DOM-Größe
-        this.renderer.domElement.style.width = baseWidth + 'px';
-        this.renderer.domElement.style.height = baseHeight + 'px';
-        
-        console.log(`🔄 Ultra-Resize: Render ${renderWidth}x${renderHeight} → Display ${baseWidth}x${baseHeight} (${renderScale}x)`);
+function reset() {
+    prepare();
+    if (view==='flight') {
+        plan();
+    } else {
+        if (isLander()) simulation.reset();
+        else simulation=experiments[index].create(...readControls());
     }
 }
 
-/* ========================================== */
-/* 🎓 WAS MACHT DIESE DATEI?                 */
-/* ========================================== */
+function toggle() {
+    if (finished) {
+        if (view==='flight' && path.result==='win') next();
+        else reset();
+        return;
+    }
+    running=!running;
+    if (running) {
+        if (!started && view==='flight') {
+            attempts++;
+            text($('hint'),'Flug läuft · Mit der Leertaste pausieren oder mit R zurück zum Start.');
+        }
+        sound.play(started?'resume':view==='flight'||isLander()?'launch':'click');
+        started=true;
+        notice();
+    } else {
+        releaseKeys();
+        sound.play('pause');
+        notice('Pausiert');
+    }
+    updateButton();
+}
 
-/*
-ZUSAMMENFASSUNG:
+function stop() {
+    releaseKeys();
+    finished = true;
+    running = false;
+    updateButton();
+}
 
-1. ERSTELLT 3D-SZENE:
-   - Schwarzer Hintergrund
-   - Kamera optimal positioniert
-   - Beleuchtung für gute Sicht
+function next() {
+    if (index===missions.length-1) setView('home');
+    else level(index+1);
+}
 
-2. LÄDT GLB-MODELL:
-   - Von deinem blender/ Ordner
-   - Mit Fortschrittsanzeige
-   - Fehlerbehandlung
+function finishFlight() {
+    stop();
+    const win=path.result==='win';
+    text($('hint'),win ? 'Alle Signale geborgen. Sprungtor erreicht.' : 'Die gestrichelte Spur hilft dir beim nächsten Versuch.');
+    sound.play(path.result==='timeout'?'lost':path.result);
+    const point=path.points[frame];
+    effects.push({...point,born:reduced.matches?elapsed:time,color:win?'#6cfaeb':'#ff9954'});
+    lastPath=path.points;
+    if (win) {
+        best[index]=Math.min(best[index] || frame, frame);
+        try { localStorage.setItem(storageKey,JSON.stringify(best)); } catch {}
+        progress();
+    }
+    if (win && index===missions.length-1 && !reduced.matches) jumpStart=time+.32;
+    resultTime=jumpStart===null ? time+(reduced.matches ? .08 : .68) : jumpStart+1.62;
+}
 
-3. ZEIGT MODELL AN:
-   - Zentriert und optimal skaliert
-   - Dreht sich langsam (optional)
-   - Läuft in Game Loop
+function fly(dt) {
+    const mission=missions[index];
+    if (running) {
+        elapsed+=dt;
+        const old=path.points[frame];
+        frame=Math.min(path.points.length-1,Math.floor(elapsed/DT));
+        const p=path.points[frame];
+        const picked=old.mask^p.mask;
+        if (picked) {
+            sound.play('collect');
+            mission.signals.forEach((s,i)=>{
+                if (picked & 1<<i) effects.push({...s,born:reduced.matches?elapsed:time,color:'#ffca65'});
+            });
+        }
+        sound.setFlight(Math.min(1,Math.hypot(p.vx,p.vy)/520));
+        text($('telemetry'),`${signals(p.mask)} / ${mission.signals.length} ${mission.signals.length===1?'Signal':'Signale'} · ${seconds(frame)}`);
+        if (frame===path.points.length-1) finishFlight();
+    }
+    drawFlight(ctx,mission,path,frame,lastPath,reduced.matches ? elapsed : time,effects);
+    if (resultTime !== null && time>=resultTime && !modal.open) {
+        jumpStart=resultTime=null;
+        summary();
+    }
+    return mission.holes;
+}
 
-4. UI INTEGRATION:
-   - Versteckt Loading Screen
-   - Zeigt Fehler an
-   - Responsive bei Resize
-*/
+function labFrame(dt) {
+    const status = simulation.draw(ctx,running ? dt : 0,keys);
+    text($('telemetry'),status);
+    if (isLander() && running) {
+        sound.setFlight(keys.thrust ? .85 : .06);
+        if (simulation.result) {
+            stop();
+            sound.play(simulation.result);
+            notice(simulation.result==='win' ? 'Sanft gelandet!' : 'Bruchlandung · Versuche es erneut');
+        }
+    }
+    return simulation.holes || [];
+}
+
+function animate(now) {
+    const dt=Math.max(0,Math.min((now-previous)/1000,.1));
+    previous=now;
+    let holes=[];
+    if (document.hidden) {
+        requestAnimationFrame(animate);
+        return;
+    }
+    if (!modal.open && (!started || running || finished)) time+=dt;
+    if (view!=='home') {
+        const rect=field.getBoundingClientRect();
+        ctx.clearRect(0,0,1000,640);
+        const bodies=view==='flight' ? fly(dt) : labFrame(dt);
+        holes=bodies.map(({x,y,r,tilt},i)=>[
+            rect.left+(vertical ? y/640 : x/1000)*rect.width,
+            rect.top+(vertical ? 1-x/1000 : y/640)*rect.height,
+            r*(vertical ? rect.height : rect.width)/1000,
+            tilt ?? (i ? .32 : -.24)
+        ]);
+    }
+    const clock=reduced.matches ? 0 : time;
+    const warp=jumpStart===null ? 0 : Math.max(0,Math.min(1,(time-jumpStart)/1.62));
+    document.body.classList.toggle('jump',warp>0);
+    universe.paint(view==='home',clock,holes,dt,warp);
+    if (view==='home') scout(clock);
+    requestAnimationFrame(animate);
+}
+
+// A small fly-by, independent of the WebGL context.
+const craft=document.createElement('canvas');
+craft.id='scout';
+craft.width=520;
+craft.height=320;
+craft.setAttribute('aria-hidden','true');
+$('home').prepend(craft);
+const craftCtx=craft.getContext('2d');
+function scout(t) {
+    craftCtx.clearRect(0,0,520,320);
+    ship(craftCtx,306+Math.cos(t*.32)*18,128+Math.sin(t*.61)*14,-.48+.04*Math.sin(t*.5),142,t,true);
+}
+
+function adjust() {
+    if (view==='flight') plan();
+    else simulation=experiments[index].create(...readControls());
+}
+ranges.forEach(input=>input.oninput=adjust);
+function steer(e) {
+    if (view!=='flight' || started || !field.hasPointerCapture(e.pointerId)) return;
+    const rect=field.getBoundingClientRect();
+    const u=(e.clientX-rect.left)/rect.width, v=(e.clientY-rect.top)/rect.height;
+    const x=(vertical ? 1-v : u)*1000-missions[index].start.x;
+    const y=missions[index].start.y-(vertical ? u : v)*640;
+    if (Math.hypot(x,y)<16) return;
+    $('a').value=Math.round(Math.atan2(y,Math.max(1,x))*180/Math.PI);
+    plan();
+}
+field.onpointerdown=e=>{
+    if (view!=='flight'||started||e.button!==0||!e.isPrimary) return;
+    field.setPointerCapture(e.pointerId);
+    steer(e);
+};
+field.onpointermove=steer;
+
+function pilot(key,pressed) {
+    keys[key]=pressed;
+    document.querySelector(`[data-key="${key}"]`).classList.toggle('firing',pressed);
+}
+for (const el of document.querySelectorAll('[data-key]')) {
+    el.onpointerdown=e=>{
+        el.setPointerCapture(e.pointerId);
+        pilot(el.dataset.key,true);
+    };
+    el.onlostpointercapture=()=>pilot(el.dataset.key,false);
+    el.oncontextmenu=e=>e.preventDefault();
+}
+
+function show(label,title) {
+    if (running) toggle();
+    text($('modalLabel'),label);
+    text($('modalTitle'),title);
+    $('modalBody').replaceChildren();
+    if (!modal.open) modal.showModal();
+    $('closeDialog').focus();
+}
+function paragraph(message) {
+    const p=document.createElement('p');
+    p.textContent=message;
+    $('modalBody').append(p);
+}
+function choice(html,action,style='line',disabled=false) {
+    const b=document.createElement('button');
+    b.className=style;
+    b.innerHTML=html;
+    b.disabled=disabled;
+    b.onclick=()=>{ modal.close(); action(); };
+    $('modalBody').append(b);
+}
+function missionList() {
+    show('Event Horizon','Missionen');
+    missions.forEach((m,i)=>{
+        const locked=i>completed();
+        choice(`<span>${number(i)}</span> ${m.name}`+
+            (locked ? '<small>Gesperrt</small>' : best[i] ? '<small>'+seconds(best[i])+'</small>'+icon('check') : icon('arrow')),
+            ()=>level(i),'line',locked);
+    });
+}
+function labList() {
+    show('Fünf Experimente','Physiklabor');
+    experiments.forEach((lab,i)=>{
+        choice(`<span>${number(i)}</span>${lab.name}<small>${lab.type}</small>`,()=>experiment(i));
+    });
+    paragraph('Verändere die Parameter und beobachte die Wirkung. Alle Experimente verwenden vereinfachte Modelle und simulierte Daten.');
+}
+function help() {
+    if (view==='lab') {
+        const lab=experiments[index];
+        show('Physiklabor',lab.name);
+        paragraph(lab.goal);
+        paragraph(lab.explanation);
+        if (!isLander()) paragraph('Jede Regleränderung startet die Berechnung neu. Mit Pause kannst du das Bild einfrieren.');
+        choice('Experimente',labList,'primary');
+    } else {
+        show('Flughandbuch','So spielst du');
+        paragraph('1. Ziehe auf dem Spielfeld oder stelle den Winkel ein. Mehr Schub macht die Flugbahn flacher.');
+        paragraph('2. Lenke die gepunktete Linie durch alle goldenen Rauten ins türkise Tor. Wird sie grün, stimmt der Kurs. Der dunkle Kern zieht dein Schiff hinein.');
+        paragraph('3. Drücke Abflug. Während des Flugs kannst du pausieren. Die gestrichelte Spur zeigt beim nächsten Versuch deinen letzten Kurs.');
+        paragraph('Tastatur · ↑ ↓ Winkel, ← → Schub, Leertaste Start oder Pause, R Neustart, Esc Menü.');
+        if (view==='home') choice('Spiel starten '+icon('arrow'),()=>level(nextMission()),'primary');
+        else choice('Verstanden',()=>{},'primary');
+    }
+}
+function assist() {
+    const solution=missions[index].solution;
+    show('Flughilfe',missions[index].name);
+    const delta=solution.angle-$('a').valueAsNumber;
+    paragraph(delta===0 ? 'Der Winkel passt bereits.' : delta>0 ? 'Erhöhe den Winkel, damit du höher startest.' : 'Verringere den Winkel, damit du tiefer startest.');
+    paragraph('Ein möglicher Kurs liegt bei '+solution.angle+'° und '+solution.power+' % Schub.');
+    choice('Kurs übernehmen',()=>{
+        $('a').value=solution.angle;
+        $('b').value=solution.power;
+        plan();
+    },'primary');
+}
+
+function summary() {
+    const win=path.result==='win';
+    const final=win && index===missions.length-1;
+    const crash=path.result==='crash';
+    const title=win ? (final?'Zurück zu Hause':'Tor erreicht') : crash ? 'Im Schwarzen Loch' : path.result==='timeout' ? 'Zeit abgelaufen' : 'Kurs verfehlt';
+    show('Mission '+number(index)+' / '+missions[index].name,title);
+    if (win) {
+        if (final) paragraph('Alle sechs Missionen sind geschafft. Dein Schiff hat die Signale nach Hause gebracht.');
+        paragraph(`Flugzeit ${seconds(frame)} · Bestzeit ${seconds(best[index])} · ${attempts===1 ? 'Erster Versuch' : attempts+' Versuche'}`);
+        choice((final?'Zum Hauptmenü':'Nächste Mission')+icon('arrow'),next,'primary');
+        choice(final?'Physiklabor öffnen':'Noch einmal fliegen',final?labList:reset,'plain again');
+    } else {
+        const missing=missions[index].signals.length-signals(path.points[frame].mask);
+        paragraph(crash ? 'Dein Schiff ist dem Kern zu nahe gekommen. Versuche mehr Schub oder einen größeren Bogen.'
+            : missing ? 'Dir fehlen noch Signale. Führe die gepunktete Linie zuerst durch jede goldene Raute.'
+            : 'Alle Signale an Bord! Ändere den Winkel ein wenig, damit die Linie auch das Tor trifft.');
+        choice('Kurs ändern',reset,'primary');
+        choice('Flughilfe',()=>{reset();assist();},'plain again');
+    }
+}
+
+$('start').onclick=()=>level(nextMission());
+$('back').onclick=()=>setView('home');
+$('guide').onclick=$('info').onclick=help;
+$('lab').onclick=labList;
+$('mapOpen').onclick=missionList;
+$('sector').onclick=()=>view==='lab'?labList():missionList();
+$('closeDialog').onclick=()=>modal.close();
+$('go').onclick=toggle;
+$('resetFlight').onclick=reset;
+$('assist').onclick=()=>view==='lab'?labList():assist();
+function tool(id,glyph,label) {
+    $(id).title=label;
+    $(id).setAttribute('aria-label',label);
+    $(id).innerHTML=icon(glyph);
+}
+$('audio').onclick=()=>{
+    sound.setEnabled(!sound.enabled);
+    tool('audio',sound.enabled?'loud':'quiet',sound.enabled?'Ton ausschalten':'Ton einschalten');
+    sound.play('click');
+};
+$('full').hidden=!document.fullscreenEnabled;
+$('full').onclick=async()=>{
+    try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+    } catch { $('full').hidden=true; }
+};
+document.addEventListener('fullscreenchange',()=>tool('full',document.fullscreenElement?'shrink':'expand',document.fullscreenElement?'Vollbild beenden':'Vollbild'));
+const pilotKeys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'thrust',KeyA:'left',KeyD:'right',KeyW:'thrust'};
+window.addEventListener('keydown',e=>{
+    if (e.altKey||e.ctrlKey||e.metaKey||modal.open||view==='home') return;
+    if (e.code==='Escape') {
+        if (running) toggle();
+        else setView('home');
+    } else if (e.code==='Space'||e.code==='KeyR') {
+        e.preventDefault();
+        if (!e.repeat) e.code==='Space' ? toggle() : reset();
+    } else if (isLander() && pilotKeys[e.code]) {
+        e.preventDefault();
+        pilot(pilotKeys[e.code],true);
+    } else if (view==='flight' && !started && e.code.startsWith('Arrow') && e.target.tagName!=='INPUT') {
+        e.preventDefault();
+        const input=e.code==='ArrowUp'||e.code==='ArrowDown' ? $('a') : $('b');
+        input.value=input.valueAsNumber+(e.code==='ArrowUp'||e.code==='ArrowRight' ? 1 : -1);
+        plan();
+    }
+});
+window.addEventListener('keyup',e=>{
+    if (pilotKeys[e.code]) pilot(pilotKeys[e.code],false);
+});
+function suspend() {
+    if (running) toggle();
+    releaseKeys();
+}
+window.addEventListener('blur',suspend);
+document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) suspend();
+    sound.setHidden(document.hidden);
+});
+progress();
+requestAnimationFrame(animate);
