@@ -97,6 +97,8 @@ mywebsite/
 
 Jage Drohnen oder zerlege Asteroiden. Fliege zu den goldenen Kristallen, um sie einzusammeln. In der Werkstatt kannst du damit die Waffen, den Schild oder den Magnetkern für den aktuellen Flug verbessern. Türkise Versorgungskisten reparieren die Hülle und aktivieren zwölf Sekunden Schnellfeuer.
 
+Ein violetter Plasmakomet kreuzt nach sechs Sekunden deinen Flugweg und kehrt später wieder. Drücke **X** oder tippe auf **Komet**, um ihn zu verfolgen. Zerstöre den Kern mit dem Laser für 500 Punkte und zwei Begleitdrohnen. Sie fangen 18 Sekunden lang Plasmageschosse ab und greifen feindliche Schiffe an. Du kannst den Kometen auch vorbeifliegen lassen.
+
 Jeder weitere Abschuss innerhalb von fünf Sekunden erhöht den Punktemultiplikator bis auf das Fünffache. Nach sieben Abschüssen erscheint das Kommandoschiff Regent. Fliege näher als 80 Meter heran oder zünde deinen EMP innerhalb von 100 Metern, um seinen goldenen Schild zu überwinden.
 
 ### Steuerung
@@ -106,7 +108,8 @@ Jeder weitere Abschuss innerhalb von fünf Sekunden erhöht den Punktemultiplika
 | Gehen und umsehen | WASD und mit der Maus ziehen |
 | Sprinten und springen | Shift und Leertaste |
 | Vorwärts, rückwärts und seitwärts fliegen | W/S und A/D |
-| Lenken | Pfeiltasten oder mit der Maus ziehen. Im Gefecht die rechte Maustaste halten. |
+| Lenken und Loopings fliegen | Pfeiltasten oder mit gedrückter Maustaste ziehen. Im Gefecht rechts halten, sonst links. |
+| Komet verfolgen | X oder die violette Schaltfläche |
 | Steigen, sinken und beschleunigen | E im Gefecht oder Leertaste im Rennen, C zum Sinken und Shift für Boost |
 | Ausweichrolle im Gefecht | Shift mit A oder D, mobil beim seitlichen Flug Boost drücken. Nach 2,6 Sekunden ist die nächste Rolle möglich. |
 | Laser abfeuern | Linksklick auf ein Ziel oder Leertaste für Dauerfeuer nach vorn |
@@ -116,6 +119,8 @@ Jeder weitere Abschuss innerhalb von fünf Sekunden erhöht den Punktemultiplika
 | Etappe im Rennen neu starten | R |
 | Galaxie vom Startdeck aus betrachten | G, mit dem Mausrad oder + und − zoomen |
 | Spielmenü | Esc |
+
+Beim Lenken mit der Maus kannst du beliebig viele volle Drehungen ausführen. Lass die Taste los, um den Mauszeiger freizugeben. Ohne Mausfang und auf Touchscreens drehst du dich weiter, solange du beim Ziehen den linken oder rechten Bildschirmrand berührst.
 
 Auf dem Touchscreen bewegst du dich mit dem linken Steuerknüppel und ziehst rechts zum Umsehen. Im Gefecht ist die Zielhilfe auf Touchgeräten anfangs aktiv. Halte die Feuertaste gedrückt und weiche mit dem Stick aus.
 
@@ -195,7 +200,7 @@ python -m http.server 8000
 
 - `pages/play/modules/GameEngine.js` steuert Eingaben, Kamera, Spielablauf und Bestzeit.
 - `Station.js`, `Starship.js`, `Worlds.js` und `BlackHole.js` bauen die 3D-Welt auf. `Course.js` definiert Etappen, Tore und Asteroidengürtel.
-- `Combat.js` verwaltet Gefechte, Beute und Upgrades. `Scope.js`, `Raider.js` und `Blast.js` zeichnen Radar, Gegner und Waffeneffekte.
+- `Combat.js` verwaltet Gefechte, Beute und Upgrades. `Scope.js`, `Raider.js` und `Blast.js` zeichnen Radar, Gegner und Waffeneffekte. `CometRun.js` steuert die Kometenjagd und die Eskorte. `FlightPointer.js` verarbeitet Maus und Touch.
 - `OrbitalGame.js` steuert die Laborseite. `Daily.js` erzeugt den Tagesflug.
 - `Orbit.js` definiert die Missionen und berechnet die Flugbahn. `Flight.js` zeichnet das Flugfeld.
 - `Cosmos.js` enthält den Shader und die 2D-Alternative. `Sound.js` erzeugt die Klänge mit Web Audio.

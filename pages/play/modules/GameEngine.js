@@ -1,7 +1,7 @@
-import { Sound } from './Sound.js?v=3';
-import { Combat, modules } from './Combat.js';
-import { createScope } from './Scope.js';
-import { bindFlightPointer } from './FlightPointer.js';
+import { Sound } from './Sound.js?v=5';
+import { Combat, modules } from './Combat.js?v=5';
+import { createScope } from './Scope.js?v=5';
+import { bindFlightPointer } from './FlightPointer.js?v=5';
 import { createStarship } from './Starship.js';
 import { createStation } from './Station.js';
 import { createWorlds } from './Worlds.js';
@@ -269,7 +269,8 @@ class GameEngine {
         const diff=yaw-this.yaw;
         const blend=snap?1:1-Math.exp(-7*dt);
         this.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*blend;
-        this.pitch+=(pitch-this.pitch)*blend;
+        const elevation=pitch-this.pitch;
+        this.pitch+=Math.atan2(Math.sin(elevation),Math.cos(elevation))*blend;
     }
 
     lock(active) {
@@ -277,6 +278,19 @@ class GameEngine {
         if(active) this.pointing=false;
         if(!active&&this.combat) this.combat.locked=null;
         $('assist').setAttribute('aria-pressed',String(active));
+    }
+
+    trackComet() {
+        if(!this.free||this.mode!=='flight'||!this.combat.hunt.comet.alive) return;
+        const b=this.combat;
+        if(b.locked===b.hunt.comet) {
+            b.locked=null;
+            this.lock(this.restoreAssist);
+        } else {
+            this.restoreAssist=this.assist;
+            b.locked=b.hunt.comet;
+            this.lock(true);
+        }
     }
 
     setCamera(cockpit) {
@@ -295,8 +309,9 @@ class GameEngine {
     steer(dx,dy) {
         if (this.mode==='lift'||$('panel').open) return;
         if(this.assist && (dx||dy)) this.lock(false);
-        this.yaw-=dx;
-        this.pitch=clamp(this.pitch-dy,-1.52,1.52);
+        const flying=this.mode==='flight';
+        this.yaw-=flying&&Math.cos(this.pitch)<0 ? -dx : dx;
+        this.pitch=flying ? this.pitch-dy : clamp(this.pitch-dy,-1.52,1.52);
     }
 
     walk(dt,forward,strafe,boost) {
@@ -449,6 +464,10 @@ class GameEngine {
                 fire:this.tapShot||held('Space','fire','mouseFire'),reduced:reduced.matches
             });
             this.tapShot=this.wantNova=false;
+            if(this.combat.locked?.comet && !this.combat.locked.alive) {
+                this.combat.locked=null;
+                this.lock(this.restoreAssist);
+            }
             this.scope(this);
             impact=Math.max(impact,this.combat.hurt*.75);
             if(!this.combat.hull) return this.pause('wreck');
@@ -458,6 +477,7 @@ class GameEngine {
     }
 
     render(dt) {
+        this.resetPointer.tick(dt);
         const drive=+held('KeyW')-held('KeyS')-axes.y;
         const strafe=+held('KeyD')-held('KeyA')+axes.x;
         const boost=held('ShiftLeft','ShiftRight','boost');
@@ -501,7 +521,7 @@ class GameEngine {
         const descriptions={
             orbit:['Galaxieansicht','Ziehe mit der Maus oder dem Finger über den Himmel, um die Galaxie zu drehen. Mit dem Mausrad oder den Tasten + und − änderst du die Entfernung.'],
             deck:['An Bord der E-01','Erkunde das Startdeck mit WASD. Ziehe mit der Maus, um dich umzusehen. Mit Shift sprintest du, mit der Leertaste springst du.','E startet das freie Gefecht gegen Drohnen. Mit T fliegst du im Torrennen durch zwölf Tore und kehrst zur Station zurück.'],
-            combat:['Gefecht pausiert','Linksklick zielt und feuert. Halte die Leertaste für Dauerfeuer nach vorn. Halte die rechte Maustaste und ziehe oder nutze die Pfeiltasten zum Steuern. WASD bewegt dich, E steigt, C sinkt, Shift gibt Boost. Shift mit A oder D löst eine Ausweichrolle aus.','F verfolgt eine Drohne, V wechselt ins Cockpit. Q zündet einen EMP gegen Drohnen und Geschosse im Umkreis von 100 m.','Zerlege Drohnen und Asteroiden. Fliege nahe an goldene Kristalle heran und öffne mit U die Werkstatt. Türkise Versorgungskisten reparieren dich und geben 12 Sekunden Schnellfeuer.'],
+            combat:['Gefecht pausiert','Linksklick zielt und feuert. Halte die Leertaste für Dauerfeuer nach vorn. Mit gedrückter rechter Maustaste oder den Pfeiltasten fliegst du volle Kreise und Loopings. WASD bewegt dich, E steigt, C sinkt, Shift gibt Boost. Shift mit A oder D löst eine Ausweichrolle aus.','F verfolgt eine Drohne, V wechselt ins Cockpit. Q zündet einen EMP gegen Drohnen und Geschosse im Umkreis von 100 m.','Zerlege Drohnen und Asteroiden. Fliege nahe an goldene Kristalle heran und öffne mit U die Werkstatt. Türkise Versorgungskisten reparieren dich und geben 12 Sekunden Schnellfeuer.'],
             wreck:['Schiff zerstört','Weiche roten Plasmaschüssen mit A und D aus. Dein Schild regeneriert sich nach vier Sekunden ohne Treffer.'],
             shop:['Werkstatt','Wähle ein Modul für diesen Flug.'],
             flight:['Flug pausiert','W und S geben Schub vorwärts und rückwärts. A und D bewegen dich seitwärts. Mit der Maus ziehen oder mit den Pfeiltasten lenken. Leertaste steigt, C sinkt, Shift beschleunigt.','Mit F richtet sich der Bug auf das nächste Tor aus. Gib weiter Schub. V wechselt zwischen Cockpit und Außenansicht.'],
@@ -523,6 +543,10 @@ class GameEngine {
                 lines[0]='Links fliegen, rechts ziehen zum Steuern. Halte Feuer gedrückt und nutze die Zielhilfe, um Drohnen zu verfolgen. Für eine Rolle drückst du beim seitlichen Flug auf Boost.';
                 lines[1]='EMP trifft Drohnen und Geschosse im Umkreis von 100 m. Die Cockpit-Taste wechselt die Sicht.';
                 lines[2]=lines[2].replace('mit U die','die');
+            }
+            if(reason==='menu') {
+                const controls=matchMedia('(pointer:coarse)').matches?'Tippe auf „Komet“':'Drücke X';
+                lines.push(controls+', um den violetten Kometen zu verfolgen. Zerstöre ihn für 18 Sekunden Begleitschutz.');
             }
             if(shopping) {
                 lines[0]=b.levels.every(n=>n===4)?'Alle Module sind voll ausgebaut.':
@@ -558,6 +582,7 @@ class GameEngine {
         $('launch').onclick=()=>this.launch(false);
         $('patrol').onclick=()=>this.launch();
         $('shop').onclick=()=>this.pause('shop');
+        $('trackComet').onclick=()=>this.trackComet();
         $('emp').onclick=()=>{this.wantNova=true;};
         $('observe').onclick=$('return').onclick=()=>this.observe();
         const zoom=factor=>this.distance=clamp(this.distance*factor,95,900);
@@ -620,6 +645,7 @@ class GameEngine {
                 if(e.code==='KeyV') $('view').click();
                 if(this.free) {
                     if(e.code==='KeyQ') this.wantNova=true;
+                    if(e.code==='KeyX') this.trackComet();
                     if(e.code==='KeyU') this.pause('shop');
                     if(e.code==='Space') {this.tapShot=true;this.pointing=false;}
                     if(e.code.startsWith('Arrow')) this.pointing=false;

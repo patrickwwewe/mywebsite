@@ -1,5 +1,6 @@
 import { createRaiderFactory } from './Raider.js';
-import { createBlasts } from './Blast.js';
+import { createBlasts } from './Blast.js?v=5';
+import { CometRun } from './CometRun.js';
 
 const recordKey='space-adventure.patrol.v1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
@@ -43,6 +44,8 @@ export class Combat {
             this.root.add(mesh);
             return {mesh,boss,position:mesh.position,velocity:vector(),radius:boss?10:3.4,alive:false};
         });
+        this.hunt=new CometRun(T,this.root);
+        this.targets=[...this.enemies,this.hunt.comet];
         // The Regent's golden screen is only strong at range. Flying inside
         // its perimeter or hitting it with an EMP exposes the core.
         this.barrier=new T.Mesh(new T.SphereGeometry(12.4,32,20),new T.ShaderMaterial({
@@ -133,6 +136,7 @@ export class Combat {
     clear() {
         this.root.visible=this.barrier.visible=false;
         this.effects.reset();
+        this.hunt.reset();
         for(const list of [this.shots,this.enemies,this.loot,this.caches]) {
             for(const item of list) item.mesh.visible=item.alive=false;
         }
@@ -321,7 +325,7 @@ export class Combat {
         const {origin,direction}=this.ray.ray;
         let assisted=null;
         let best=Infinity;
-        for(const e of this.enemies) {
+        for(const e of this.targets) {
             if(!e.alive) continue;
             const offset=this.v.subVectors(e.position,origin);
             const range=offset.length();
@@ -351,7 +355,7 @@ export class Combat {
         };
         for(const b of this.blockers) test(b,b.radius,false);
         for(const r of this.rocks) if(!r.broken) test(r,r.radius*1.12,true);
-        for(const e of this.enemies) if(e.alive) test(e,e.protected?12.4:e.radius,true);
+        for(const e of this.targets) if(e.alive) test(e,e.protected?12.4:e.radius,true);
         this.end.copy(this.player).addScaledVector(this.d,length);
     }
 
@@ -366,7 +370,8 @@ export class Combat {
         const victim=this.focus;
         const power=1+this.levels[0]*.5;
         this.effects.burst(this.end,'spark');
-        if(victim.group) {
+        if(victim.comet) this.hunt.strike(this,power);
+        else if(victim.group) {
             this.hit=.16;
             if(!victim.hp) victim.hp=Math.ceil(victim.radius*.75);
             victim.hp-=power;
@@ -385,6 +390,42 @@ export class Combat {
                 this.hintUntil=this.age+6;
             }
         } else this.damage(victim,power);
+    }
+
+    // Escorts intercept incoming plasma first, then engage nearby targets.
+    // They respect the same solid cover and boss shield as the player's guns.
+    coverFire(origin) {
+        let target=null,range=32;
+        for(const shot of this.shots) {
+            if(!shot.alive) continue;
+            const distance=origin.distanceTo(shot.position);
+            if(distance<range && this.d.subVectors(this.player,shot.position).dot(shot.velocity)>0) {
+                range=distance;
+                target=shot;
+            }
+        }
+        const intercept=!!target;
+        if(!intercept) {
+            range=153;
+            for(const e of this.enemies) {
+                if(!e.alive||e.protected) continue;
+                const distance=origin.distanceTo(e.position);
+                if(distance>=range) continue;
+                this.d.subVectors(e.position,origin).normalize();
+                const blocked=body=>!body.broken && origin.distanceToSquared(body.position)<(distance+body.radius)**2 &&
+                    contact(origin,this.d,body.position,body.radius)<distance-e.radius;
+                if(this.blockers.some(blocked)||this.rocks.some(blocked)) continue;
+                target=e;
+                range=distance;
+            }
+        }
+        if(!target) return false;
+        this.effects.laser(origin,target.position);
+        this.effects.burst(target.position,'spark');
+        this.sound.play('wing');
+        if(intercept) target.alive=target.mesh.visible=false;
+        else this.damage(target,1);
+        return true;
     }
 
     volley(e,velocity) {
@@ -548,6 +589,7 @@ export class Combat {
         if(this.regen===0 && this.hull>0) this.shield=Math.min(this.capacity,this.shield+dt*(6+3*this.levels[1]));
         for(const r of this.rocks) if(r.broken && this.age>=r.broken && this.player.distanceTo(r.position)>r.radius+22) this.restore(r);
         this.hostiles(dt,velocity,forward);
+        this.hunt.update(dt,this,game,input.reduced);
         if(input.nova) this.nova();
         this.sight(camera,input.pointer,game.assist);
         if(input.fire && this.cool<=0) {

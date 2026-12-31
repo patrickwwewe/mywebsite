@@ -154,6 +154,16 @@ body[data-combat] :is(#aim,#raceTip,#objective,#waypoint) {display:none!importan
 #defense div {display:flex;gap:9px;align-items:center;margin-top:6px}
 #defense span {width:39px}
 #defense b {font-weight:550}
+#trackComet,#escortTime {margin-top:11px;gap:7px;min-height:36px;font-size:13px;border-radius:8px;white-space:nowrap}
+#trackComet {background:#271632e8;color:#f2caff;border-color:#da87ffad;padding:0 12px}
+#trackComet strong {font-weight:600}
+#trackComet[aria-pressed=true] {border-color:#f5d6ff;background:#652d83e8;color:white}
+#trackComet svg {width:17px;height:17px}
+#escortTime {display:inline-flex;align-items:center;color:var(--ice);background:#042730cc;border:1px solid #78f6ed99;padding:0 12px}
+#escortTime:before {content:'◆ ◆';font-size:10px;letter-spacing:1px}
+@media(max-width:760px),(pointer:coarse) {
+    #trackComet,#escortTime {min-height:34px;margin-top:8px;padding:0 8px;font-size:12px}
+}
 meter {appearance:none;height:7px;width:clamp(97px,12vw,205px);border:0;background:#172536;border-radius:4px;overflow:hidden;--fill:#7ff6ee}
 meter::-webkit-meter-bar {background:#172536;border:none}
 meter::-webkit-meter-optimum-value {background:var(--fill)}

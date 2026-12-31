@@ -172,3 +172,63 @@ test('A supply cache repairs, grants rapid fire and needs time and distance to r
     combat.salvage(.01);
     assert.equal(crate.alive,true);
 });
+
+test('a comet pass can be skipped and the next one arrives without a level transition', () => {
+    const {combat,tick}=patrol();
+    const h=combat.hunt;
+    combat.age=5.875;
+    tick(.0625);
+    assert.equal(h.comet.alive,false);
+    tick(.0625);
+    assert.equal(h.comet.alive,true);
+    const first=h.comet.position.clone();
+    tick(.1);
+    assert.ok(first.distanceTo(h.comet.position)>2);
+    h.remaining=.02;
+    tick(.05);
+    assert.equal(h.comet.mesh.visible,false);
+    assert.equal(h.escortTime,0);
+    assert.equal(combat.score,0);
+    combat.age=h.next;
+    tick(.1);
+    assert.equal(h.passes,2);
+    assert.ok(h.comet.velocity.x<0);
+    combat.clear();
+    assert.equal(h.comet.alive,false);
+});
+
+test('destroying a comet awards two temporary escorts, with no free enemy kills', () => {
+    const {combat,game,tick}=patrol();
+    const h=combat.hunt;
+    h.launch(combat,game);
+    h.comet.position.set(0,0,-36);
+    combat.sight(game.camera,null,false);
+    assert.equal(combat.focus,h.comet);
+    for(let i=0;i<h.comet.max;i++) combat.fire(game.right,game.forward);
+    assert.equal(combat.score,500);
+    assert.equal(combat.kills,0);
+    assert.equal(h.escortTime,18);
+    assert.equal(h.comet.alive,false);
+    tick(.05);
+    assert.ok(h.wings.every(w=>w.mesh.visible));
+    const hp=combat.enemies[0].hp;
+    h.reload=0;
+    tick(.05);
+    assert.equal(combat.enemies[0].hp,hp-1);
+    h.escortTime=.01;
+    tick(.05);
+    assert.ok(h.wings.every(w=>!w.mesh.visible));
+    assert.equal(h.escortTime,0);
+});
+
+test('an escort gives incoming plasma priority and cannot bypass a solid obstacle', () => {
+    const {combat,game}=patrol([], [{position:vec(0,0,-25),radius:12}]);
+    const [ship]=combat.enemies;
+    combat.enemies.slice(1).forEach(e=>e.alive=false);
+    assert.equal(combat.coverFire(vec()),false);
+    combat.volley(ship,game.velocity);
+    combat.shots[0].position.set(0,0,-15);
+    assert.ok(combat.coverFire(vec()));
+    assert.equal(combat.shots[0].alive,false);
+    assert.equal(ship.hp,ship.max);
+});

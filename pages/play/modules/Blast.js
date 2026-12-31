@@ -117,24 +117,25 @@ export function createBlasts(T, parent) {
             emit(glow,position,ice,3.8,.29,.43);
         }
         const boss = kind === 'boss', rock = kind === 'rock', loot = kind === 'loot';
+        const comet = kind === 'comet', violet = [.61,.14,1], pink = [1,.28,.84];
         const nova = kind === 'nova', small = kind === 'spark' || loot;
-        const radius = boss ? 10 : rock ? 4 : nova ? 100 : small ? 1 : 3;
-        const count = boss ? 118 : rock ? 46 : nova ? 64 : loot ? 12 : small ? 8 : 45;
-        const life = boss ? 1.58 : nova ? 1.12 : rock ? 1.25 : loot ? .55 : small ? .32 : .87;
+        const radius = boss ? 10 : comet ? 5.2 : rock ? 4 : nova ? 100 : small ? 1 : 3;
+        const count = boss ? 118 : comet ? 90 : rock ? 46 : nova ? 64 : loot ? 12 : small ? 8 : 45;
+        const life = boss ? 1.58 : comet ? 1.32 : nova ? 1.12 : rock ? 1.25 : loot ? .55 : small ? .32 : .87;
         if (!nova) {
-            emit(glow,position,loot ? gold : orange,radius*(loot ? .68 : 1.6),
+            emit(glow,position,comet ? violet : loot ? gold : orange,radius*(loot ? .68 : 1.6),
                 life*.49,loot ? .36 : rock ? .67 : 1.28);
             if (!small) {
-                emit(ring,position,rock ? stone : orange,radius*1.9,life*.7,.78);
+                emit(ring,position,comet ? ice : rock ? stone : orange,radius*1.9,life*.7,.78);
                 for (let i=0;i<(boss ? 13 : 6);i++) {
-                    const puff = emit(glow,position,rock ? stone : i%2 ? red : gold,
+                    const puff = emit(glow,position,comet ? (i%2 ? violet : pink) : rock ? stone : i%2 ? red : gold,
                         radius*(.42+Math.random()*.54),life*.58,.74,Math.random()*life*.19);
                     scatter(puff.delta,radius*(.55+Math.random()*.7));
                 }
             }
         }
         for (let i=0;i<(reduced ? Math.ceil(count*.42) : count);i++) {
-            const color = nova ? (i%2 ? ice : cyan) : loot ? gold :
+            const color = comet ? (i%2 ? pink : ice) : nova ? (i%2 ? ice : cyan) : loot ? gold :
                 rock && i%3 ? stone : i%3 ? orange : gold;
             const size = nova ? .42 : small ? .065 : boss ? .31 : .16;
             const fleck = emit(i%5 ? streak : glow,position,color,

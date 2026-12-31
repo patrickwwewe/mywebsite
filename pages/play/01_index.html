@@ -7,7 +7,7 @@
   <meta name="description" content="Patrick Eders Space Adventure. Jage Drohnen, baue Asteroiden ab und rüste dein Schiff am Schwarzen Loch auf. Oder fliege im Torrennen um die Bestzeit.">
   <title>Space Adventure 3D · Patrick Eder</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="01_index.css?v=3">
+  <link rel="stylesheet" href="01_index.css?v=5">
   <link rel="license" href="../credits.html">
   <script defer src="vendor/three.min.js"></script>
   <script defer src="vendor/GLTFLoader.js"></script>
@@ -34,6 +34,8 @@
         <small id="zone">Freies Gefecht</small>
         <div><span>Schild</span><meter id="shieldBar" max="60" value="60"></meter><b id="shieldValue">60</b></div>
         <div><span>Hülle</span><meter id="hullBar" max="100" value="100"></meter><b id="hullValue">100</b></div>
+        <button id="trackComet" aria-pressed="false" title="Komet anvisieren (X)" hidden><svg viewBox="0 0 24 24"><circle cx="7" cy="17" r="4.25"/><path d="m3.7 14.3 7-10M9.8 20.1l10-7M11 13l10-10"/></svg><kbd>X</kbd><strong id="cometTime"></strong></button>
+        <output id="escortTime" hidden></output>
       </div>
       <div id="stats">
         <small>Punkte</small><strong id="points">0</strong>
@@ -103,6 +105,6 @@
     <button id="home">Zum Startdeck</button>
     <div class="links"><a href="labor.html">Physiklabor &amp; Rätsel</a><a href="../credits.html">Lizenzen</a><a href="../../index.html">Portfolio</a></div>
   </dialog>
-  <script type="module" src="modules/GameEngine.js?v=4"></script>
+  <script type="module" src="modules/GameEngine.js?v=5"></script>
 </body>
 </html>
