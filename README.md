@@ -91,22 +91,33 @@ mywebsite/
 
 ## Space Adventure 3D
 
-Öffne **Play** im Portal oder rufe [das Spiel](pages/play/01_index.html) direkt auf. Erkunde das Startdeck der Station E-01 und hebe mit **E** ab. Fliege in drei Etappen durch je vier leuchtende Tore und kehre zur Station zurück. Deine Bestzeit bleibt lokal im Browser gespeichert.
+Öffne **Play** im Portal oder rufe [das Spiel](pages/play/01_index.html) direkt auf. Auf der Station E-01 wählst du zwischen dem **freien Gefecht (E)** und dem **Torrennen (T)**. Das Rennen führt in drei Etappen durch je vier Tore zurück zur Station. Der Browser speichert deine Bestzeit und deinen Punkterekord für das Gefecht getrennt.
+
+### Freies Gefecht
+
+Jage Drohnen oder zerlege Asteroiden. Fliege zu den goldenen Kristallen, um sie einzusammeln. In der Werkstatt kannst du damit die Waffen, den Schild oder den Magnetkern für den aktuellen Flug verbessern. Türkise Versorgungskisten reparieren die Hülle und aktivieren zwölf Sekunden Schnellfeuer.
+
+Jeder weitere Abschuss innerhalb von fünf Sekunden erhöht den Punktemultiplikator bis auf das Fünffache. Nach sieben Abschüssen erscheint das Kommandoschiff Regent. Fliege näher als 80 Meter heran oder zünde deinen EMP innerhalb von 100 Metern, um seinen goldenen Schild zu überwinden.
+
+### Steuerung
 
 | Aktion | Steuerung |
 | --- | --- |
 | Gehen und umsehen | WASD und mit der Maus ziehen |
 | Sprinten und springen | Shift und Leertaste |
 | Vorwärts, rückwärts und seitwärts fliegen | W/S und A/D |
-| Lenken | Pfeiltasten oder mit der Maus ziehen |
-| Steigen, sinken und beschleunigen | Leertaste, C und Shift |
-| Bug zum nächsten Tor ausrichten | F schaltet die Zielhilfe um. Gib weiter Schub mit W. |
+| Lenken | Pfeiltasten oder mit der Maus ziehen. Im Gefecht die rechte Maustaste halten. |
+| Steigen, sinken und beschleunigen | E im Gefecht oder Leertaste im Rennen, C zum Sinken und Shift für Boost |
+| Ausweichrolle im Gefecht | Shift mit A oder D, mobil beim seitlichen Flug Boost drücken. Nach 2,6 Sekunden ist die nächste Rolle möglich. |
+| Laser abfeuern | Linksklick auf ein Ziel oder Leertaste für Dauerfeuer nach vorn |
+| EMP auslösen und Werkstatt öffnen | Q für EMP und U für die Werkstatt |
+| Zielhilfe umschalten | F folgt einer Drohne oder im Rennen dem nächsten Tor. W gibt Schub. |
 | Cockpit oder Außenansicht | V |
-| Etappe neu starten | R |
+| Etappe im Rennen neu starten | R |
 | Galaxie vom Startdeck aus betrachten | G, mit dem Mausrad oder + und − zoomen |
 | Spielmenü | Esc |
 
-Auf dem Touchscreen bewegst du dich mit dem linken Steuerknüppel und ziehst rechts zum Umsehen. Für Sprung, Höhe und Boost gibt es Bildschirmtasten.
+Auf dem Touchscreen bewegst du dich mit dem linken Steuerknüppel und ziehst rechts zum Umsehen. Im Gefecht ist die Zielhilfe auf Touchgeräten anfangs aktiv. Halte die Feuertaste gedrückt und weiche mit dem Stick aus.
 
 ## Optionales Physiklabor und Flugrätsel
 
@@ -184,6 +195,7 @@ python -m http.server 8000
 
 - `pages/play/modules/GameEngine.js` steuert Eingaben, Kamera, Spielablauf und Bestzeit.
 - `Station.js`, `Starship.js`, `Worlds.js` und `BlackHole.js` bauen die 3D-Welt auf. `Course.js` definiert Etappen, Tore und Asteroidengürtel.
+- `Combat.js` verwaltet Gefechte, Beute und Upgrades. `Scope.js`, `Raider.js` und `Blast.js` zeichnen Radar, Gegner und Waffeneffekte.
 - `OrbitalGame.js` steuert die Laborseite. `Daily.js` erzeugt den Tagesflug.
 - `Orbit.js` definiert die Missionen und berechnet die Flugbahn. `Flight.js` zeichnet das Flugfeld.
 - `Cosmos.js` enthält den Shader und die 2D-Alternative. `Sound.js` erzeugt die Klänge mit Web Audio.

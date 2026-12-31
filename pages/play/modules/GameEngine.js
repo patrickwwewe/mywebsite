@@ -1,9 +1,11 @@
-import { Sound } from './Sound.js';
+import { Sound } from './Sound.js?v=3';
+import { Combat, modules } from './Combat.js';
+import { createScope } from './Scope.js';
 import { createStarship } from './Starship.js';
 import { createStation } from './Station.js';
 import { createWorlds } from './Worlds.js';
 import { CENTER, RADIUS, createBlackHole } from './BlackHole.js';
-import { BASE, createCourse, createBelt, createFlightDust, targets, legs, crossesGate } from './Course.js';
+import { BASE, createCourse, createBelt, createFlightDust, targets, legs, crossesGate } from './Course.js?v=3';
 
 const T=window.THREE;
 const $=id=>document.getElementById(id);
@@ -32,6 +34,7 @@ class GameEngine {
         this.core=new T.Vector3(...CENTER);
         this.position=new T.Vector3();
         this.velocity=new T.Vector3();
+        this.dodgeVector=new T.Vector3();
         this.forward=new T.Vector3();
         this.right=new T.Vector3();
         this.target=new T.Vector3();
@@ -43,6 +46,8 @@ class GameEngine {
             const n=Number(localStorage.getItem(progressKey));
             if(Number.isFinite(n)&&n>0) this.best=n;
         } catch { /* Scores remain available for this session. */ }
+        this.cursor={x:0,y:0};
+        this.scope=createScope(T,$('scope'));
         this.setupScene();
         this.bindControls();
         this.resize();
@@ -124,7 +129,11 @@ class GameEngine {
         $('up').hidden=mode==='lift';
         text('up',mode==='deck'?'Springen':'Steigen');
         $('boost').hidden=$('down').hidden=mode!=='flight';
-        $('waypoint').hidden=mode!=='flight';
+        const combat=this.free&&mode==='flight';
+        document.body.toggleAttribute('data-combat',combat);
+        $('combat').hidden=!combat;
+        $('waypoint').hidden=mode!=='flight'||combat;
+        $('assist').title=combat?'Verfolgt eine Drohne':'Richtet die Nase aufs nächste Tor aus';
         $('toast').hidden=true;
         this.clearInput();
         this.setCamera(false);
@@ -132,6 +141,8 @@ class GameEngine {
     }
 
     dock() {
+        this.combat?.clear();
+        this.free=false;
         this.changeMode('deck');
         this.ship.position.set(0,.86,-6);
         this.ship.rotation.set(0,0,0);
@@ -172,8 +183,9 @@ class GameEngine {
         this.camera.lookAt(this.core);
     }
 
-    launch() {
+    launch(free=true) {
         if(this.mode!=='deck') return;
+        this.free=free;
         this.changeMode('lift');
         this.liftFrom=this.position.clone();
         this.liftLook=new T.Quaternion().setFromEuler(new T.Euler(this.pitch,this.yaw,0,'YXZ'));
@@ -190,10 +202,36 @@ class GameEngine {
         this.camera.position.lerpVectors(this.liftFrom,new T.Vector3(0,8.2,5.4),u);
         this.camera.quaternion.slerpQuaternions(this.liftLook,new T.Quaternion().setFromEuler(new T.Euler(-.10,0,0)),u);
         sound.setFlight(.85);
-        if(u>=1) this.beginLeg(0);
+        if(u>=1) {
+            if(this.free) this.beginCombat();
+            else this.beginLeg(0);
+        }
+    }
+
+    beginCombat() {
+        this.free=true;
+        this.combat??=new Combat(T,this.scene,this.rocks,this.core,RADIUS,this.planets,sound,(s,t)=>this.toast(s,t));
+        this.changeMode('flight');
+        this.course.locate(-1);
+        this.shadow.visible=false;
+        this.shield=this.elapsed=this.roll=this.yaw=this.pitch=0;
+        this.evadeTime=this.evadeCooldown=0;
+        this.evadeHeld=false;
+        this.position.set(...BASE);
+        this.ship.position.copy(this.position);
+        this.velocity.set(0,0,0);
+        this.forward.set(0,0,-1);
+        this.right.set(1,0,0);
+        this.combat.start(this.position);
+        const touch=matchMedia('(pointer:coarse)').matches;
+        this.lock(touch);
+        this.flightCamera(0);
+        this.scope(this);
+        this.toast(touch?'Feuer halten · Zielhilfe ist aktiv':'Linksklick oder Leertaste feuern · F für Zielhilfe',3.8);
     }
 
     beginLeg(stage) {
+        this.free=false;
         // Keep thrust held during takeoff, but release all inputs on a restart.
         const heldAtLift=this.mode==='lift' ? [...keys] : [];
         this.changeMode('flight');
@@ -206,7 +244,7 @@ class GameEngine {
         this.elapsed=this.legTime;
         this.shield=0;
         this.selectGate();
-        this.lookAtGate(true);
+        this.lookAtTarget(true);
         this.ship.position.copy(this.position);
         this.flightCamera(0);
         const touch=matchMedia('(pointer:coarse)').matches;
@@ -221,8 +259,10 @@ class GameEngine {
         $('steps').innerHTML=legs[stage].gates.map((_,i)=>'<i class="'+(i===order?'current':i<order?'done':'')+'"></i>').join('');
     }
 
-    lookAtGate(snap,dt=0) {
-        this.direction.subVectors(this.course.hoop.position,this.position).normalize();
+    lookAtTarget(snap,dt=0) {
+        const point=this.free?this.combat.target(this.forward,true)?.position:this.course.hoop.position;
+        if(!point) return;
+        this.direction.subVectors(point,this.position).normalize();
         const yaw=Math.atan2(-this.direction.x,-this.direction.z);
         const pitch=Math.asin(clamp(this.direction.y,-1,1));
         const diff=yaw-this.yaw;
@@ -233,6 +273,8 @@ class GameEngine {
 
     lock(active) {
         this.assist=active;
+        if(active) this.pointing=false;
+        if(!active&&this.combat) this.combat.locked=null;
         $('assist').setAttribute('aria-pressed',String(active));
     }
 
@@ -288,16 +330,24 @@ class GameEngine {
         this.updateSpeedEffect();
         this.rotation.set(this.pitch,this.yaw,this.roll,'YXZ');
         this.ship.rotation.copy(this.rotation);
-        this.camera.rotation.set(this.pitch-(this.cockpit?0:.11),this.yaw,this.roll*.38,'YXZ');
+        if(this.free&&this.evadeTime>0&&!reduced.matches) {
+            const progress=1-this.evadeTime/.58;
+            this.ship.rotation.z-=this.evadeSide*2*Math.PI*progress*progress*(3-2*progress);
+        }
+        this.camera.rotation.set(this.pitch-(this.cockpit?0:this.free ? .045 : .11),this.yaw,this.roll*.38,'YXZ');
         if (this.cockpit) this.camera.position.copy(this.position);
         else {
             const zoom=innerWidth<innerHeight?15:11.4;
             this.camera.position.set(0,3.2,zoom).applyEuler(this.rotation).add(this.position);
         }
         if(!reduced.matches && this.shield>0) this.camera.position.y+=Math.sin(this.clock*63)*.095*this.shield;
+        this.camera.updateMatrixWorld();
+        text('speed',Math.round(this.velocity.length()).toString());
+        text('timer',fmt(this.elapsed));
+        text('altitude','Y '+this.position.y.toFixed(0)+' M');
+        if(this.free) return;
         const p=this.course.hoop.position;
         const distance=p.distanceTo(this.position);
-        this.camera.updateMatrixWorld();
         const point=this.target.copy(p).project(this.camera);
         const behind=point.z>1;
         const u=point.x*(behind?-1:1),v=point.y*(behind?1:-1);
@@ -312,23 +362,37 @@ class GameEngine {
         arrow.style.top=clamp(sy-(outside?0:offset),80,innerHeight-62)+'px';
         arrow.querySelector('span').style.transform='rotate('+(outside?Math.atan2(y,x)+Math.PI/2:Math.PI)+'rad)';
         arrow.querySelector('em').textContent=(behind?'Wenden · ':'')+Math.round(distance)+' m';
-        text('speed',Math.round(this.velocity.length()).toString());
-        text('timer',fmt(this.elapsed));
-        text('altitude','Y '+this.position.y.toFixed(0)+' M');
     }
 
     fly(dt,drive,strafe,boost) {
         this.elapsed+=dt;
         this.shield=Math.max(0,this.shield-dt);
-        if(this.assist) this.lookAtGate(false,dt);
+        if(this.assist) this.lookAtTarget(false,dt);
         this.rotation.set(this.pitch,this.yaw,0,'YXZ');
         this.forward.set(0,0,-1).applyEuler(this.rotation);
         this.right.set(1,0,0).applyEuler(this.rotation);
-        const lift=+held('Space','up')-held('KeyC','ControlLeft','down');
+        const lift=+held(this.free?'KeyE':'Space','up')-held('KeyC','ControlLeft','down');
         const speed=boost?75:38;
         this.direction.copy(this.forward).multiplyScalar(drive).addScaledVector(this.right,strafe);
         this.direction.y+=lift;
         this.direction.clampLength(0,1).multiplyScalar(speed);
+        if(this.free) {
+            this.evadeCooldown=Math.max(0,this.evadeCooldown-dt);
+            this.evadeTime=Math.max(0,this.evadeTime-dt);
+            const evade=boost&&Math.abs(strafe)>.72;
+            if(evade&&!this.evadeHeld&&this.evadeCooldown===0) {
+                this.evadeTime=.58;
+                this.evadeCooldown=2.6;
+                this.evadeSide=Math.sign(strafe);
+                this.dodgeVector.copy(this.right).multiplyScalar(this.evadeSide);
+                this.combat.invulnerable=.58;
+                sound.play('launch');
+            }
+            this.evadeHeld=evade;
+            if(this.evadeTime>0) {
+                this.direction.copy(this.dodgeVector).multiplyScalar(83);
+            }
+        }
         this.roll+=(-.28*strafe-this.roll)*(1-Math.exp(-6*dt));
         const range=this.position.distanceTo(this.core);
         // Flight computer damps inertia. Gravity increases sharply close to the shadow.
@@ -348,14 +412,18 @@ class GameEngine {
             this.velocity.y=0;
         }
         for(const rock of this.rocks) {
-            if(this.position.distanceToSquared(rock.position)>(rock.radius+1.6)**2) continue;
+            if(rock.broken || this.position.distanceToSquared(rock.position)>(rock.radius+1.6)**2) continue;
             const n=this.direction.subVectors(this.position,rock.position).normalize();
             this.position.copy(rock.position).addScaledVector(n,rock.radius+1.7);
             this.velocity.reflect(n).multiplyScalar(.58);
-            if(!this.shield) { this.shield=.65; sound.play('crash'); this.toast('Asteroidenkontakt · Schutzfeld aktiv'); }
+            if(!this.shield) {
+                this.shield=.65;
+                if(this.free) this.combat.takeHit(9);
+                else { sound.play('crash'); this.toast('Asteroidenkontakt · Schutzfeld aktiv'); }
+            }
         }
         this.ship.position.copy(this.position);
-        if (crossesGate(this.previous,this.position,this.course.hoop.position,this.course.normal)) {
+        if (!this.free && crossesGate(this.previous,this.position,this.course.hoop.position,this.course.normal)) {
             this.course.passed();
             this.gate++;
             if(this.gate===targets.length) {
@@ -373,7 +441,18 @@ class GameEngine {
             this.selectGate();
         }
         this.flightCamera(dt);
-        $('impact').style.opacity=String(Math.max(this.shield,clamp((87-coreDistance)/33,0,1)));
+        let impact=Math.max(this.shield,clamp((87-coreDistance)/33,0,1));
+        if(this.free) {
+            this.combat.update(dt,this,{
+                pointer:this.pointing&&!held('Space','fire') ? this.cursor : null, nova:this.wantNova,
+                fire:this.tapShot||held('Space','fire','mouseFire'),reduced:reduced.matches
+            });
+            this.tapShot=this.wantNova=false;
+            this.scope(this);
+            impact=Math.max(impact,this.combat.hurt*.75);
+            if(!this.combat.hull) return this.pause('wreck');
+        }
+        $('impact').style.opacity=String(impact);
         sound.setFlight(Math.min(1,this.velocity.length()/65));
     }
 
@@ -397,6 +476,7 @@ class GameEngine {
 
     clearInput() {
         keys.clear();
+        this.pointing=this.tapShot=this.wantNova=false;
         axes.x=axes.y=0;
         $('pad').firstElementChild.style.transform='';
         document.querySelectorAll('.active').forEach(el=>el.classList.remove('active'));
@@ -408,37 +488,75 @@ class GameEngine {
         this.clearInput();
         this.reason=reason;
         const flying=this.mode==='flight';
-        $('restart').hidden=!flying || reason==='win';
-        $('home').hidden=this.mode==='deck'||reason==='win';
+        const combat=flying&&this.free;
+        const shopping=reason==='shop';
+        const dead=reason==='wreck'||reason==='lost'||reason==='core';
+        $('restart').hidden=!flying || reason==='win'||shopping||(combat&&!dead);
+        text('restart',combat?'Neues Gefecht':'Etappe neu starten');
+        $('upgrades').hidden=!shopping;
+        $('upgrades').replaceChildren();
+        $('home').hidden=this.mode==='deck'||reason==='win'||shopping;
         const descriptions={
             orbit:['Galaxieansicht','Ziehe mit der Maus oder dem Finger über den Himmel, um die Galaxie zu drehen. Mit dem Mausrad oder den Tasten + und − änderst du die Entfernung.'],
-            deck:['An Bord der E-01','Erkunde das Startdeck mit WASD. Ziehe mit der Maus, um dich umzusehen. Mit Shift sprintest du, mit der Leertaste springst du.','Starte mit E oder „Abheben“. Fliege durch zwölf leuchtende Tore und kehre zur Station zurück.'],
+            deck:['An Bord der E-01','Erkunde das Startdeck mit WASD. Ziehe mit der Maus, um dich umzusehen. Mit Shift sprintest du, mit der Leertaste springst du.','E startet das freie Gefecht gegen Drohnen. Mit T fliegst du im Torrennen durch zwölf Tore und kehrst zur Station zurück.'],
+            combat:['Gefecht pausiert','Linksklick zielt und feuert. Halte die Leertaste für Dauerfeuer nach vorn. Halte die rechte Maustaste und ziehe oder nutze die Pfeiltasten zum Steuern. WASD bewegt dich, E steigt, C sinkt, Shift gibt Boost. Shift mit A oder D löst eine Ausweichrolle aus.','F verfolgt eine Drohne, V wechselt ins Cockpit. Q zündet einen EMP gegen Drohnen und Geschosse im Umkreis von 100 m.','Zerlege Drohnen und Asteroiden. Fliege nahe an goldene Kristalle heran und öffne mit U die Werkstatt. Türkise Versorgungskisten reparieren dich und geben 12 Sekunden Schnellfeuer.'],
+            wreck:['Schiff zerstört','Weiche roten Plasmaschüssen mit A und D aus. Dein Schild regeneriert sich nach vier Sekunden ohne Treffer.'],
+            shop:['Werkstatt','Wähle ein Modul für diesen Flug.'],
             flight:['Flug pausiert','W und S geben Schub vorwärts und rückwärts. A und D bewegen dich seitwärts. Mit der Maus ziehen oder mit den Pfeiltasten lenken. Leertaste steigt, C sinkt, Shift beschleunigt.','Mit F richtet sich der Bug auf das nächste Tor aus. Gib weiter Schub. V wechselt zwischen Cockpit und Außenansicht.'],
             core:['Vom Kern erfasst','Der Sog hat dein Schiff über den Ereignishorizont gezogen. Bleib beim nächsten Versuch weiter vom Kern entfernt.'],
             lost:['Flugzone verlassen','Du bist zu weit von der Route abgekommen. Am letzten Kontrollpunkt kannst du wieder einsteigen.'],
             win:['Heimkehr','Du hast alle zwölf Tore passiert und die Station erreicht.','Flugzeit '+fmt(this.elapsed)+' s · Bestzeit '+fmt(this.best)+' s']
         };
-        const items=descriptions[reason==='menu'?(flying?'flight':this.mode==='orbit'?'orbit':'deck'):reason];
+        const items=descriptions[reason==='menu'?(combat?'combat':flying?'flight':this.mode==='orbit'?'orbit':'deck'):reason];
         text('heading',items[0]);
         $('message').replaceChildren();
         const lines=items.slice(1);
         if(reason==='menu' && this.mode!=='orbit' && matchMedia('(pointer:coarse)').matches) {
             lines[0]='Steuere links mit dem Stick und ziehe rechts zum Umsehen. Im Flug kannst du die Zielhilfe einschalten und mit dem Stick nach vorn Schub geben.';
         }
-        if(reason==='menu'&&this.best) lines.push('Persönliche Bestzeit · '+fmt(this.best)+' s');
+        if(combat) {
+            const b=this.combat;
+            if(reason==='lost') lines[0]='Du hast die Flugzone verlassen oder bist mit einem Himmelskörper kollidiert.';
+            if(reason==='menu'&&matchMedia('(pointer:coarse)').matches) {
+                lines[0]='Links fliegen, rechts ziehen zum Steuern. Halte Feuer gedrückt und nutze die Zielhilfe, um Drohnen zu verfolgen. Für eine Rolle drückst du beim seitlichen Flug auf Boost.';
+                lines[1]='EMP trifft Drohnen und Geschosse im Umkreis von 100 m. Die Cockpit-Taste wechselt die Sicht.';
+                lines[2]=lines[2].replace('mit U die','die');
+            }
+            if(shopping) {
+                lines[0]=b.levels.every(n=>n===4)?'Alle Module sind voll ausgebaut.':
+                    b.ore+' Kristalle an Bord. Ein Upgrade kostet '+b.price+' Kristalle. Sammle sie bei zerstörten Drohnen und Asteroiden. Die Module gelten für diesen Flug.';
+                modules.forEach((m,i)=>{
+                    const btn=document.createElement('button');
+                    btn.textContent=m.name+' · '+(b.levels[i]===4?'Maximalstufe':'Stufe '+(b.levels[i]+2));
+                    const hint=document.createElement('span');
+                    hint.textContent=m.info;
+                    btn.append(hint);
+                    btn.disabled=!b.canBuy||b.levels[i]===4;
+                    btn.onclick=()=>{
+                        if(!b.upgrade(i)) return;
+                        $('panel').close();
+                        this.scope(this);
+                    };
+                    $('upgrades').append(btn);
+                });
+            } else lines.push(b.kills+' Abschüsse · '+b.score+' Punkte · Rekord '+b.record);
+        } else if(reason==='menu'&&this.best) lines.push('Persönliche Bestzeit · '+fmt(this.best)+' s');
         for(const line of lines) {
             const p=document.createElement('p');
             p.textContent=line;
             $('message').append(p);
         }
-        $('resume').hidden=reason==='core'||reason==='lost';
+        $('resume').hidden=dead;
         text('resume',reason==='win'?'Zurück zum Startdeck':'Weiterspielen');
-        if(reason==='core'||reason==='lost') sound.play('crash');
+        if(dead) sound.play('crash');
         $('panel').showModal();
     }
 
     bindControls() {
-        $('launch').onclick=()=>this.launch();
+        $('launch').onclick=()=>this.launch(false);
+        $('patrol').onclick=()=>this.launch();
+        $('shop').onclick=()=>this.pause('shop');
+        $('emp').onclick=()=>{this.wantNova=true;};
         $('observe').onclick=$('return').onclick=()=>this.observe();
         const zoom=factor=>this.distance=clamp(this.distance*factor,95,900);
         $('closer').onclick=()=>zoom(.8);
@@ -446,14 +564,18 @@ class GameEngine {
         canvas.onwheel=e=>{if(this.mode==='orbit') zoom(e.deltaY>0?1.12:.9);};
         $('menu').onclick=()=>this.pause();
         $('home').onclick=()=>{$('panel').close();this.dock();};
-        $('restart').onclick=()=>{$('panel').close();this.beginLeg(targets[this.gate].stage);};
+        $('restart').onclick=()=>{
+            $('panel').close();
+            if(this.free) this.beginCombat();
+            else this.beginLeg(targets[this.gate].stage);
+        };
         $('resume').onclick=()=>{
             $('panel').close();
             if(this.reason==='win') this.dock();
         };
         $('panel').oncancel=e=>{
             e.preventDefault();
-            if(this.reason==='menu') $('resume').click();
+            if(this.reason==='menu'||this.reason==='shop') $('resume').click();
             else $('home').click();
         };
         $('assist').onclick=()=>this.lock(!this.assist);
@@ -488,28 +610,57 @@ class GameEngine {
             if(e.repeat) return;
             if(e.code==='Space') jump();
             if(e.code==='KeyE') this.launch();
+            if(e.code==='KeyT') this.launch(false);
             if(e.code==='KeyG') this.observe();
             if(this.mode==='orbit' && ['+','-'].includes(e.key)) zoom(e.key==='+'?.8:1.25);
             if(this.mode==='flight') {
                 if(e.code==='KeyF') $('assist').click();
                 if(e.code==='KeyV') $('view').click();
-                if(e.code==='KeyR') this.beginLeg(targets[this.gate].stage);
+                if(this.free) {
+                    if(e.code==='KeyQ') this.wantNova=true;
+                    if(e.code==='KeyU') this.pause('shop');
+                    if(e.code==='Space') {this.tapShot=true;this.pointing=false;}
+                    if(e.code.startsWith('Arrow')) this.pointing=false;
+                } else if(e.code==='KeyR') this.beginLeg(targets[this.gate].stage);
             }
         });
         window.addEventListener('keyup',e=>keys.delete(e.code));
         let drag;
+        const fighting=()=>this.free&&this.mode==='flight'&&!$('panel').open;
+        const aim=e=>{
+            this.cursor.x=e.clientX*2/innerWidth-1;
+            this.cursor.y=1-e.clientY*2/innerHeight;
+            this.pointing=true;
+        };
+        canvas.oncontextmenu=e=>{if(fighting()) e.preventDefault();};
         canvas.onpointerdown=e=>{
-            if(drag||e.button!==0) return;
+            if(drag || (e.button!==0&&!(fighting()&&e.button===2))) return;
             canvas.setPointerCapture(e.pointerId);
+            if(fighting() && e.button===0 && e.pointerType!=='touch'){
+                aim(e);
+                this.tapShot=true;
+                keys.add('mouseFire');
+                return;
+            }
+            this.pointing=false;
             drag={id:e.pointerId,x:e.clientX,y:e.clientY};
         };
         canvas.onpointermove=e=>{
+            if(fighting() && !drag && e.pointerType!=='touch'){
+                aim(e);
+                if(!(e.buttons&1)) keys.delete('mouseFire');
+                return;
+            }
             if(drag?.id!==e.pointerId) return;
             const scale=e.pointerType==='mouse'?.004:.006;
             this.steer((e.clientX-drag.x)*scale,(e.clientY-drag.y)*scale);
             drag.x=e.clientX;drag.y=e.clientY;
         };
-        canvas.onlostpointercapture=()=>{drag=null;};
+        canvas.onpointerleave=()=>{if(!keys.has('mouseFire')) this.pointing=false;};
+        canvas.onlostpointercapture=()=>{
+            drag=null;
+            keys.delete('mouseFire');
+        };
         const pad=$('pad');
         const joystick=e=>{
             if(!pad.hasPointerCapture(e.pointerId)) return;
@@ -523,13 +674,14 @@ class GameEngine {
         pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);joystick(e);};
         pad.onpointermove=joystick;
         pad.onlostpointercapture=()=>{axes.x=axes.y=0;pad.firstElementChild.style.transform='';};
-        for(const id of ['up','down','boost']) {
+        for(const id of ['up','down','boost','fire']) {
             const el=$(id);
             el.onpointerdown=e=>{
                 el.setPointerCapture(e.pointerId);
                 el.classList.add('active');
                 keys.add(id);
                 if(id==='up') jump();
+                if(id==='fire') {this.tapShot=true;this.pointing=false;}
             };
             el.onlostpointercapture=()=>{keys.delete(id);el.classList.remove('active');};
             el.oncontextmenu=e=>e.preventDefault();

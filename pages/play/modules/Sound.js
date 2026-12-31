@@ -7,7 +7,15 @@ const cues = new Map([
     ['crash', [[185, 36, .51, .21, 0, 'triangle'], [790, 47, .16, .08, 0, 'sawtooth']]],
     ['lost', [[330, 110, 1.15, .09], [247, 82, 1.35, .074, .1]]],
     ['pause', [[440, 330, .18, .067]]],
-    ['resume', [[330, 440, .18, .067]]]
+    ['resume', [[330, 440, .18, .067]]],
+    ['laser', [[1260, 245, .084, .036, 0, 'triangle']]],
+    ['enemyShot', [[245, 760, .21, .044, 0, 'triangle'], [249, 780, .18, .024]]],
+    ['hit', [[930, 275, .13, .065, 0, 'triangle'], [956, 281, .24, .054], [158, 55, .28, .14]]],
+    ['boom', [[145, 34, .53, .18, 0, 'triangle'], [2600, 95, .46, .22, 0, 'noise']]],
+    ['nova', [[95, 1550, .35, .072], [170, 29, 1.15, .2, .14, 'triangle'],
+        [4800, 160, 1.05, .16, .14, 'noise'], [1240, 310, .88, .04, .16]]],
+    ['loot', [[1175, 1175, .15, .048], [1760, 1760, .24, .042, .055]]],
+    ['upgrade', [392, 494, 587, 784, 1175].map((hz, i) => [hz, hz, .5, .064, i * .065])]
 ]);
 
 export class Sound {
@@ -111,6 +119,19 @@ export class Sound {
         this.thrust.gain.setTargetAtTime(.085 * this.intensity, now, .055);
     }
 
+    // Ein gemeinsamer Rauschpuffer für Explosionen und EMP.
+    noiseSource() {
+        const ctx = this.ctx;
+        if (!this.noise) {
+            this.noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 1.1), ctx.sampleRate);
+            const samples = this.noise.getChannelData(0);
+            for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+        }
+        const source = ctx.createBufferSource();
+        source.buffer = this.noise;
+        return source;
+    }
+
     play(event) {
         const notes = cues.get(event);
         if (!this.enabled || this.hidden || !notes) return;
@@ -118,19 +139,28 @@ export class Sound {
         const now = ctx.currentTime;
         for (const [from, to, duration, level, offset = 0, type = 'sine'] of notes) {
             const start = now + offset;
-            const voice = ctx.createOscillator();
+            const noisy = type === 'noise';
+            const voice = noisy ? this.noiseSource() : ctx.createOscillator();
+            const filter = noisy ? ctx.createBiquadFilter() : null;
             const gain = ctx.createGain();
-            voice.type = type;
-            voice.frequency.setValueAtTime(from, start);
-            voice.frequency.exponentialRampToValueAtTime(to, start + duration * .78);
+            if (filter) {
+                filter.type = 'lowpass';
+                voice.connect(filter);
+            } else {
+                voice.type = type;
+            }
+            const output = filter || voice;
+            output.frequency.setValueAtTime(from, start);
+            output.frequency.exponentialRampToValueAtTime(to, start + duration * .78);
             gain.gain.setValueAtTime(0, start);
             gain.gain.linearRampToValueAtTime(level, start + .008);
             gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
-            voice.connect(gain).connect(this.bus);
+            output.connect(gain).connect(this.bus);
             this.voices.add(voice);
             voice.onended = () => {
                 this.voices.delete(voice);
                 voice.disconnect();
+                filter?.disconnect();
                 gain.disconnect();
             };
             voice.start(start);

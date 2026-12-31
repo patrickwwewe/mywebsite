@@ -216,7 +216,8 @@ export function createBelt(T,scene) {
             object.scale.set(size,.55*size+rand()*.45*size,size*(.6+rand()*.48));
             object.updateMatrix();
             group.setMatrixAt(j,object.matrix);
-            rocks.push({position:pos.clone(),radius:size*.89});
+            // Preserve the original transform so the race can always restore the belt.
+            rocks.push({position:pos.clone(),radius:size*.89,group,index:j,matrix:object.matrix.clone()});
         }
         scene.add(group);
     }

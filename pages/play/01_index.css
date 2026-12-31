@@ -46,7 +46,7 @@ small {display:block;color:var(--amber);letter-spacing:.19em;font-size:11px;text
 .primary:hover,.primary:active {background:#ffc58d;color:#1e1109}
 #launch {margin:auto;min-width:215px}
 kbd {font:600 .88em 'Segoe UI',system-ui,sans-serif; padding:2px 6px;border:1px solid #d3e2ff60;background:#03071460;border-radius:4px;white-space:nowrap}
-#launch kbd {border-color:#180f0c55;background:#ffdd943a;margin-left:12px}
+#patrol kbd {border-color:#180f0c55;background:#ffdd943a;margin-left:12px}
 #deck p,#flight p {font-size:14px;line-height:2;color:#edf5ff;margin:20px 0 0}
 #flight p {margin:0}
 p kbd {margin:0 3px 0 12px}
@@ -138,4 +138,93 @@ dialog button {width:100%;margin-top:9px}
     #controls {flex-direction:column}
     #mobile {flex-direction:column}
     #mobile button {min-height:37px}
+}
+
+/* Hangar and dogfight controls */
+#hangar,#arsenal {display:flex;align-items:stretch;justify-content:center;gap:12px}
+#hangar button {margin:0;min-height:54px;font-size:16px}
+#hangar #launch kbd {margin-left:7px}
+#hangar #launch {background:#071424d9;border:1px solid #b2d8ec77}
+#hangar #launch:hover {background:#1b3347}
+#scope {position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+body[data-combat] #gameCanvas {cursor:none}
+body[data-combat] :is(#aim,#raceTip,#objective,#waypoint) {display:none!important}
+#defense,#stats {position:absolute;top:calc(var(--top) + clamp(63px,10vh,110px));font-size:13px;font-variant-numeric:tabular-nums}
+#defense {left:var(--pad)}
+#defense div {display:flex;gap:9px;align-items:center;margin-top:6px}
+#defense span {width:39px}
+#defense b {font-weight:550}
+meter {appearance:none;height:7px;width:clamp(97px,12vw,205px);border:0;background:#172536;border-radius:4px;overflow:hidden;--fill:#7ff6ee}
+meter::-webkit-meter-bar {background:#172536;border:none}
+meter::-webkit-meter-optimum-value {background:var(--fill)}
+meter::-moz-meter-bar {background:var(--fill)}
+#hullBar {--fill:#ffb371}
+#stats {right:var(--pad);text-align:right}
+#points {display:block;font-size:clamp(20px,2.1vw,32px);line-height:1.3}
+#chain {color:var(--amber);font-size:15px}
+#arsenal {position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);white-space:nowrap}
+#emp:not(:disabled) {border-color:#58d4ff88;color:var(--ice)}
+#emp:disabled {color:#b7c8da;cursor:default}
+#ore {color:#ffc480;display:flex;align-items:center;gap:.45em;font-variant-numeric:tabular-nums}
+#ore::before {content:'';height:11px;width:8px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:currentColor}
+#shop.ready {color:#28170b;background:var(--amber);border-color:#ffe8b6;box-shadow:0 0 17px #ffc02145}
+#shop.ready #ore {color:inherit}
+#fire {touch-action:none;background:#923b20ed;border-color:#ffb28d}
+#fire:active,#fire.active {background:#f78748;color:#130d10}
+#combatTip {position:absolute;bottom:calc(var(--bottom) + 60px);text-align:center;width:100%;font-size:13px;color:#eaf1f8}
+#upgrades button {display:block;padding:13px;text-align:left;background:#16374882;font-size:15px;line-height:1.4;border-color:#7ef4ea8c}
+#upgrades button:not(:disabled):hover {background:#25475c}
+#upgrades button:disabled {opacity:.55;cursor:default}
+#upgrades span {display:block;color:#cad7ec;font-size:13px;font-weight:400}
+@media(min-width:761px) and (pointer:fine) {
+    #fire {display:none}
+    body[data-combat] #instruments div:nth-child(2) {display:none}
+    body[data-combat] #instruments {left:calc(var(--pad) + 138px)}
+}
+@media(min-width:761px) and (max-width:1060px) and (pointer:fine) {
+    body[data-combat] #instruments,#combatTip {display:none}
+    body[data-combat] #controls {gap:5px}
+    body[data-combat] #controls button {padding:0 9px}
+    #arsenal {left:44%}
+}
+@media(max-width:760px), (pointer:coarse) {
+    body[data-combat] #instruments {display:none}
+    #hangar {gap:8px}
+    #hangar button {font-size:14px;min-height:46px;min-width:0;padding:0 13px;gap:6px}
+    #hangar svg {width:17px}
+    #stats,#defense {top:calc(var(--top) + 53px);font-size:12px}
+    #defense div {margin-top:3px;gap:4px}
+    #defense span {width:34px}
+    meter {width:clamp(70px,23vw,120px);height:5px}
+    #arsenal {gap:6px;bottom:calc(var(--bottom) + 123px)}
+    #arsenal button {font-size:12px;min-height:44px;padding:0 11px;gap:6px}
+    #fire {min-width:85px;order:3}
+    body[data-combat] #mobile {flex-direction:column;right:var(--pad);bottom:var(--bottom);gap:5px}
+    body[data-combat] #mobile button {min-width:78px;font-size:12px;min-height:35px}
+    body[data-combat] #controls {flex-direction:column;right:50%;gap:5px}
+    body[data-combat] #toast {bottom:calc(var(--bottom) + 178px)}
+}
+@media(max-width:365px) {
+    #hangar button {font-size:13px;padding:0 10px}
+    #arsenal button {padding:0 7px}
+    #stats {font-size:11px}
+}
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse),
+       (orientation:landscape) and (max-width:760px) {
+    body[data-combat] #mobile {bottom:calc(var(--bottom) + 48px)}
+    #arsenal {bottom:var(--bottom);left:auto;right:var(--pad);transform:none}
+    #arsenal button {min-height:40px;padding:0 8px}
+    body[data-combat] #controls {right:auto;left:calc(var(--pad) + 102px);transform:none;flex-direction:row}
+    body[data-combat] #controls button {min-width:0;padding:0 9px}
+    body[data-combat] #toast {bottom:auto;top:56px;max-width:40vw}
+    #stats,#defense {top:calc(var(--top) + 46px)}
+    body[data-combat] #mobile button {min-height:32px}
+    #hangar button {min-height:40px}
+}
+@media(orientation:landscape) and (max-width:620px) {
+    body[data-combat] #controls {flex-direction:column}
+    #hangar svg {display:none}
+    body[data-combat] #toast {max-width:33vw;left:55%;font-size:11px;padding:4px 6px}
+    #defense span {width:32px}
+    meter {width:80px}
 }
