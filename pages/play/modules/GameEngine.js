@@ -2,11 +2,12 @@ import { Sound } from './Sound.js?v=5';
 import { Combat, modules } from './Combat.js?v=5';
 import { createScope } from './Scope.js?v=5';
 import { bindFlightPointer } from './FlightPointer.js?v=5';
-import { createStarship } from './Starship.js';
+import { captureLift, placeFlightView } from './FlightView.js';
+import { createStarship } from './Starship.js?v=6';
 import { createStation } from './Station.js';
 import { createWorlds } from './Worlds.js';
 import { CENTER, RADIUS, createBlackHole } from './BlackHole.js';
-import { BASE, createCourse, createBelt, createFlightDust, targets, legs, crossesGate } from './Course.js?v=3';
+import { BASE, createCourse, createBelt, createFlightDust, targets, legs, crossesGate } from './Course.js?v=6';
 
 const T=window.THREE;
 const $=id=>document.getElementById(id);
@@ -20,6 +21,8 @@ const text=(id,value)=>{ if($(id).textContent!==value) $(id).textContent=value; 
 const keys=new Set();
 const axes={x:0,y:0};
 const held=(...codes)=>codes.some(k=>keys.has(k));
+const movementKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown']);
+const liftDuration=1.6;
 const progressKey='space-adventure.3d.v1';
 
 class GameEngine {
@@ -121,8 +124,10 @@ class GameEngine {
     }
 
     changeMode(mode) {
+        const keepMotion=mode==='lift'||(this.mode==='lift'&&mode==='flight');
         this.mode=document.body.dataset.mode=mode;
-        $('deck').hidden=mode!=='deck';
+        $('deck').inert=mode!=='deck';
+        $('deck').hidden=mode!=='deck'&&mode!=='lift';
         $('flight').hidden=mode!=='flight';
         $('orbit').hidden=mode!=='orbit';
         $('observe').hidden=mode!=='deck'&&mode!=='orbit';
@@ -136,12 +141,14 @@ class GameEngine {
         $('waypoint').hidden=mode!=='flight'||combat;
         $('assist').title=combat?'Verfolgt eine Drohne':'Richtet die Nase aufs nächste Tor aus';
         $('toast').hidden=true;
-        this.clearInput();
+        this.clearInput(keepMotion);
         this.setCamera(false);
         this.ship.visible=this.station.visible=mode!=='orbit';
     }
 
     dock() {
+        this.blendLift=null;
+        this.liftObjects=null;
         this.combat?.clear();
         this.free=false;
         this.changeMode('deck');
@@ -186,74 +193,81 @@ class GameEngine {
 
     launch(free=true) {
         if(this.mode!=='deck') return;
-        this.free=free;
+        this.blendLift=captureLift(this.camera,this.ship);
         this.changeMode('lift');
-        this.liftFrom=this.position.clone();
-        this.liftLook=new T.Quaternion().setFromEuler(new T.Euler(this.pitch,this.yaw,0,'YXZ'));
+        // Build the scene before the camera moves. Physics and timers wait for flight.
+        this.prepareFlight(free);
+        this.liftObjects=free
+            ? [...this.combat.enemies,...this.combat.caches].filter(item=>item.alive).map(item=>item.mesh)
+            : [this.course.hoop,this.course.next];
         this.liftTime=0;
         sound.play('launch');
     }
 
     lift(dt) {
         this.liftTime+=dt;
-        const f=clamp(this.liftTime/1.6,0,1);
-        const u=reduced.matches?1:f*f*(3-2*f);
-        this.ship.position.y=.86+4.14*u;
+        // Avoid an extra stationary frame when e.g. 96 ticks sum to 1.5999999999.
+        const done=reduced.matches||this.liftTime>=liftDuration-1e-8;
+        placeFlightView(this);
+        const u=this.blendLift(done?1:this.liftTime/liftDuration);
         this.shadow.material.opacity=1-u;
-        this.camera.position.lerpVectors(this.liftFrom,new T.Vector3(0,8.2,5.4),u);
-        this.camera.quaternion.slerpQuaternions(this.liftLook,new T.Quaternion().setFromEuler(new T.Euler(-.10,0,0)),u);
-        sound.setFlight(.85);
-        if(u>=1) {
-            if(this.free) this.beginCombat();
-            else this.beginLeg(0);
+        for(const mesh of this.liftObjects) mesh.scale.setScalar(Math.max(.001,u));
+        this.liftPower=(.01+4*u)*(1-u);
+        sound.setFlight(.85*this.liftPower);
+        if(done) {
+            this.blendLift=this.liftObjects=null;
+            this.enterFlight();
         }
     }
 
     beginCombat() {
-        this.free=true;
-        this.combat??=new Combat(T,this.scene,this.rocks,this.core,RADIUS,this.planets,sound,(s,t)=>this.toast(s,t));
-        this.changeMode('flight');
-        this.course.locate(-1);
-        this.shadow.visible=false;
-        this.shield=this.elapsed=this.roll=this.yaw=this.pitch=0;
-        this.evadeTime=this.evadeCooldown=0;
-        this.evadeHeld=false;
-        this.position.set(...BASE);
-        this.ship.position.copy(this.position);
-        this.velocity.set(0,0,0);
-        this.forward.set(0,0,-1);
-        this.right.set(1,0,0);
-        this.combat.start(this.position);
-        const touch=matchMedia('(pointer:coarse)').matches;
-        this.lock(touch);
-        this.flightCamera(0);
-        this.scope(this);
-        this.toast(touch?'Feuer halten · Zielhilfe ist aktiv':'Linksklick oder Leertaste feuern · F für Zielhilfe',3.8);
+        this.prepareFlight(true);
+        this.enterFlight();
     }
 
     beginLeg(stage) {
-        this.free=false;
-        // Keep thrust held during takeoff, but release all inputs on a restart.
-        const heldAtLift=this.mode==='lift' ? [...keys] : [];
-        this.changeMode('flight');
-        for (const code of heldAtLift) keys.add(code);
-        this.shadow.visible=false;
-        this.gate=targets.findIndex(t=>t.stage===stage);
-        this.position.set(...(targets[this.gate-1]?.point||BASE));
-        this.velocity.set(0,0,0);
-        this.roll=0;
-        this.elapsed=this.legTime;
-        this.shield=0;
-        this.selectGate();
-        this.lookAtTarget(true);
-        this.ship.position.copy(this.position);
-        this.flightCamera(0);
-        const touch=matchMedia('(pointer:coarse)').matches;
-        this.toast(touch?'Stick nach vorn für Schub':'W für Schub · F für Zielhilfe',3.6);
+        this.prepareFlight(false,stage);
+        this.enterFlight();
     }
 
-    selectGate() {
-        this.course.locate(this.gate);
+    prepareFlight(free,stage=0) {
+        this.free=free;
+        this.velocity.set(0,0,0);
+        this.shield=this.roll=this.yaw=this.pitch=0;
+        if(free) {
+            this.combat??=new Combat(T,this.scene,this.rocks,this.core,RADIUS,this.planets,sound,(s,t)=>this.toast(s,t));
+            this.course.locate(-1);
+            this.elapsed=this.evadeTime=this.evadeCooldown=0;
+            this.evadeHeld=false;
+            this.position.set(...BASE);
+            this.combat.start(this.position);
+            this.lock(matchMedia('(pointer:coarse)').matches);
+        } else {
+            this.gate=targets.findIndex(t=>t.stage===stage);
+            this.position.set(...(targets[this.gate-1]?.point||BASE));
+            this.elapsed=this.legTime;
+            this.course.locate(this.gate);
+            this.lookAtTarget(true);
+        }
+    }
+
+    enterFlight() {
+        this.changeMode('flight');
+        this.shadow.visible=false;
+        this.flightCamera();
+        const touch=matchMedia('(pointer:coarse)').matches;
+        if(this.free) {
+            this.forward.set(0,0,-1).applyEuler(this.rotation);
+            this.right.set(1,0,0).applyEuler(this.rotation);
+            this.scope(this);
+            this.toast(touch?'Feuer halten · Zielhilfe ist aktiv':'Linksklick oder Leertaste feuern · F für Zielhilfe',3.8);
+        } else {
+            this.updateGateHud();
+            this.toast(touch?'Stick nach vorn für Schub':'W für Schub · F für Zielhilfe',3.6);
+        }
+    }
+
+    updateGateHud() {
         const {stage,order}=targets[this.gate];
         text('phase','Etappe '+split(stage)+' / '+split(legs.length-1));
         text('levelValue',legs[stage].name);
@@ -307,9 +321,15 @@ class GameEngine {
     }
 
     steer(dx,dy) {
-        if (this.mode==='lift'||$('panel').open) return;
+        if($('panel').open) return;
+        if(this.mode==='lift') {
+            // Ease into manual control over the last 400 ms of the camera move.
+            const gain=T.MathUtils.smoothstep(this.liftTime,liftDuration-.4,liftDuration);
+            dx*=gain;
+            dy*=gain;
+        }
         if(this.assist && (dx||dy)) this.lock(false);
-        const flying=this.mode==='flight';
+        const flying=this.mode==='flight'||this.mode==='lift';
         this.yaw-=flying&&Math.cos(this.pitch)<0 ? -dx : dx;
         this.pitch=flying ? this.pitch-dy : clamp(this.pitch-dy,-1.52,1.52);
     }
@@ -342,19 +362,12 @@ class GameEngine {
         }
     }
 
-    flightCamera(dt) {
+    flightCamera() {
         this.updateSpeedEffect();
-        this.rotation.set(this.pitch,this.yaw,this.roll,'YXZ');
-        this.ship.rotation.copy(this.rotation);
+        placeFlightView(this);
         if(this.free&&this.evadeTime>0&&!reduced.matches) {
             const progress=1-this.evadeTime/.58;
             this.ship.rotation.z-=this.evadeSide*2*Math.PI*progress*progress*(3-2*progress);
-        }
-        this.camera.rotation.set(this.pitch-(this.cockpit?0:this.free ? .045 : .11),this.yaw,this.roll*.38,'YXZ');
-        if (this.cockpit) this.camera.position.copy(this.position);
-        else {
-            const zoom=innerWidth<innerHeight?15:11.4;
-            this.camera.position.set(0,3.2,zoom).applyEuler(this.rotation).add(this.position);
         }
         if(!reduced.matches && this.shield>0) this.camera.position.y+=Math.sin(this.clock*63)*.095*this.shield;
         this.camera.updateMatrixWorld();
@@ -438,7 +451,6 @@ class GameEngine {
                 else { sound.play('crash'); this.toast('Asteroidenkontakt · Schutzfeld aktiv'); }
             }
         }
-        this.ship.position.copy(this.position);
         if (!this.free && crossesGate(this.previous,this.position,this.course.hoop.position,this.course.normal)) {
             this.course.passed();
             this.gate++;
@@ -454,9 +466,10 @@ class GameEngine {
                 this.toast('Etappe geschafft · Kontrollpunkt gespeichert');
             } else this.toast('Tor '+this.gate+' / '+targets.length+' passiert',1.25);
             sound.play('collect');
-            this.selectGate();
+            this.course.locate(this.gate);
+            this.updateGateHud();
         }
-        this.flightCamera(dt);
+        this.flightCamera();
         let impact=Math.max(this.shield,clamp((87-coreDistance)/33,0,1));
         if(this.free) {
             this.combat.update(dt,this,{
@@ -488,19 +501,33 @@ class GameEngine {
         else if(this.mode==='lift') this.lift(dt);
         else this.fly(dt,drive,strafe,boost);
         const t=reduced.matches?0:this.clock;
-        this.ship.userData.animate(t,this.mode==='lift'?1:this.mode==='deck'?.01:Math.min(1,this.velocity.length()/40),boost && this.mode==='flight' && drive>0);
+        const thrust=this.mode==='lift' ? this.liftPower : this.mode==='deck' ? .01 : Math.min(1,this.velocity.length()/40);
+        const boosting=boost && this.mode==='flight' && drive>0;
+        this.ship.userData.animate(t,thrust,boosting);
         this.updateSky(this.camera,t);
         this.worlds.userData.animate(t);
         this.course.update(t,dt);
         this.renderer.render(this.scene,this.camera);
     }
 
-    clearInput() {
-        this.resetPointer();
-        keys.clear();
-        this.pointing=this.tapShot=this.wantNova=false;
-        axes.x=axes.y=0;
-        $('pad').firstElementChild.style.transform='';
+    clearInput(keepMotion=false) {
+        const keepPointer=keepMotion&&this.mode==='flight';
+        if(!keepPointer) {
+            this.resetPointer();
+            this.pointing=false;
+        }
+        this.tapShot=this.wantNova=false;
+        if(keepMotion) {
+            // E starts the game and later climbs. Don't carry the launch key.
+            for(const code of keys) {
+                if(keepPointer&&(code==='mouseFire'||code==='Space'||code==='KeyC')) continue;
+                if(!movementKeys.has(code)) keys.delete(code);
+            }
+        } else {
+            keys.clear();
+            axes.x=axes.y=0;
+            $('pad').firstElementChild.style.transform='';
+        }
         document.querySelectorAll('.active').forEach(el=>el.classList.remove('active'));
         sound.setFlight(0);
     }
@@ -633,8 +660,8 @@ class GameEngine {
                 return;
             }
             if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
-            keys.add(e.code);
             if(e.repeat) return;
+            keys.add(e.code);
             if(e.code==='Space') jump();
             if(e.code==='KeyE') this.launch();
             if(e.code==='KeyT') this.launch(false);
@@ -654,7 +681,7 @@ class GameEngine {
         });
         window.addEventListener('keyup',e=>keys.delete(e.code));
         this.resetPointer=bindFlightPointer(canvas,{
-            fighting:()=>this.free&&this.mode==='flight'&&!$('panel').open,
+            fighting:()=>this.free&&(this.mode==='flight'||this.mode==='lift')&&!$('panel').open,
             aim:(x,y)=>{
                 this.cursor.x=x*2/innerWidth-1;
                 this.cursor.y=1-y*2/innerHeight;

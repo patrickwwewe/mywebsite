@@ -167,7 +167,7 @@ export function createStarship(THREE) {
     ship.add(wake);
 
     ship.userData.animate = (time, thrust, boost) => {
-        const power = boost ? 1.6 : thrust;
+        const power = boost ? 1.6 * thrust : thrust;
         const pulse = 1 + .044 * Math.sin(time * 43) + .022 * Math.sin(time * 61);
         const length = (.073 + power * .92) * pulse;
         flare.opacity = (.6 + .41 * power) * pulse;

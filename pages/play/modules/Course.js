@@ -73,7 +73,7 @@ export function createCourse(T,scene) {
     burst.frustumCulled=false;
     let age=2;
     return {
-        hoop,normal,
+        hoop,next,normal,
         locate(i) {
             hoop.visible=!!targets[i];
             next.visible=hoop.visible && !!targets[i+1];
