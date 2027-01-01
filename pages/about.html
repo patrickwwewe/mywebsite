@@ -639,32 +639,14 @@
         [id] { scroll-margin-top: 100px; }
         .sample { max-width: 1000px; margin: 0 auto 72px; padding: clamp(16px,3vw,34px); border: 1px solid #235364; border-radius: 16px; background: linear-gradient(135deg,#0b202a,#090e19); }
         .sample h2 { font-size: clamp(1.3rem,3vw,1.8rem); margin-bottom:14px; }
-        .sample-inputs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:22px 0; }
-        .sample label { font-size:.9rem; color:#d5e0e9; min-width:0; overflow-wrap:anywhere; }
-        .sample select { display:block; width:100%; min-height:44px; margin-top:7px; color:white; background:#0a1321; border:1px solid #496375; border-radius:7px; font:inherit; padding:8px; }
-        .sample select:focus-visible { outline:2px solid var(--neon-cyan); }
         .case-note {margin-top:16px; border-left:2px solid #2899a8; padding-left:15px;}
         .case-note strong {display:block;color:#f5fbff;margin-bottom:5px}
-        .layers {list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:24px 0 34px}
+        .layers {list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:24px 0 0}
         .layers li {border-top:1px solid #31515b; padding:16px 8px 0 0}
         .sample p {font-size:1rem; line-height:1.6;color:#c3ceda}
         .sample h3 {margin-bottom:8px;line-height:1.4;color:#eef8fc}
-        .trace {border-top:1px solid #31515b;padding-top:24px}
-        .trace h3 {font-size:1.32rem}
-        .metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;color:#c3ceda;font-size:.88rem}
-        .metrics div {background:#0b1522;border:1px solid #294659;border-radius:10px;padding:12px 3px}
-        .metrics b {display:block;font-size:1.6rem;color:#71f3ff}
-        #cuts {margin:20px auto;display:grid;gap:6px}
-        #cuts div {display:flex;align-items:center;gap:6px;color:#c3ceda;font-size:.86rem}
-        #cuts span {flex:1;padding:8px 0;border-radius:5px;text-align:center;background:#114651;color:#aeffff}
-        #cuts [data-part="20"] {background:#302956;color:#e3ddff}
-        #cuts [data-part="frei"] {background:transparent;color:#becad8;outline:1px dashed #516074;outline-offset:-1px}
-        #math {font: .97rem/1.65 monospace;color:#85f3fc}
-        @media(max-width:720px){.layers{grid-template-columns:1fr}.metrics{font-size:.77rem}#cuts div{font-size:.75rem}}
-        @media(max-width:380px){#cuts div{font-size:.69rem;gap:3px}}
-        #reason { margin-top:8px; color:#d9e3eb; line-height:1.55; }
-        @media(max-width:850px) { .sample-inputs {grid-template-columns:repeat(2,minmax(0,1fr));} }
-        @media(max-width:420px) { .sample-inputs {grid-template-columns:1fr;} .personal-card,.content-card {padding:20px;} }
+        @media(max-width:720px) { .layers {grid-template-columns:1fr;} }
+        @media(max-width:420px) { .personal-card,.content-card {padding:20px;} }
     </style>
 </head>
 <body>
@@ -794,28 +776,6 @@
         <li><div class="spec-code">03 / Gruppierung · Mengensummen</div><h3>Stücklistenbildung</h3><p>Erst nach der Bauteilberechnung prüfe ich, welche Zeilen derselben Fertigungsstufe zusammenpassen. Gleiche Länge allein genügt nicht. Material, Querschnitt und Oberfläche müssen ebenfalls übereinstimmen. Bildschirm und Druck greifen auf dieselben gruppierten Daten zu.</p></li>
         <li><div class="spec-code">04 / Python · Excel-Referenzen · Node.js</div><h3>Reproduzierbarkeit</h3><p>Mit Python gewinne ich Vergleichswerte aus den ursprünglichen Arbeitsmappen. Automatisierte Tests prüfen die TypeScript-Ergebnisse gegen diese Referenzen. Bei einem JSON-Rundlauf lade ich die ursprünglichen Positionen und Regeln erneut und vergleiche die daraus neu berechneten Listen.</p></li>
     </ol>
-    <div class="trace">
-        <div class="spec-code">Rechenbeispiel / Fiktive Daten und Regeln</div>
-        <h3>Warum sechs Bauteile vier Rohlinge brauchen können</h3>
-        <p>Für zwei Positionen desselben Modells werden identische Bauteile benötigt. Jeder Rohling liefert zwei oder drei Teile. Sind die Lose getrennt zu fertigen, darf ein freier Platz aus Position 10 für Position 20 nicht genutzt werden.</p>
-        <div class="sample-inputs">
-            <label>Pos. 10 · Teile<select id="p10"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-            <label>Pos. 20 · Teile<select id="p20"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-            <label>Teile je Rohling<select id="yield-count"><option>2</option><option>3</option></select></label>
-            <label>Losbildung<select id="lots"><option value="split">Getrennt</option><option value="pool">Gemeinsam</option></select></label>
-        </div>
-        <div aria-live="polite" aria-atomic="true">
-            <div class="metrics">
-                <div>Bauteile<b id="demand">6</b></div>
-                <div>Rohlinge<b id="blanks">4</b></div>
-                <div>Freie Plätze<b id="unused">2</b></div>
-            </div>
-            <div id="cuts"></div>
-            <p id="math">Position 10 und 20 benötigen jeweils zwei Rohlinge.</p>
-            <p id="reason">Wer beide Mengen vor dem Aufrunden addiert, plant einen Rohling zu wenig ein.</p>
-        </div>
-        <noscript>Für die interaktive Berechnung ist JavaScript erforderlich.</noscript>
-    </div>
 </section>
         <!-- Skills Section -->
 <section class="skills-section" id="kenntnisse">
@@ -921,49 +881,6 @@
     </main>
 
     <script>
-        function calculateLots(a, b, capacity, split) {
-            const total = a + b;
-            const required = n => Math.ceil(n / capacity);
-            const separate = required(a) + required(b);
-            const shared = required(total);
-            const groups = split ? [[a,0],[0,b]] : [[a,b]];
-            const cuts = [];
-            for (const [first, second] of groups) {
-                const pieces = [...Array(first).fill('10'), ...Array(second).fill('20')];
-                for (let i=0; i<pieces.length; i+=capacity) {
-                    cuts.push(Array.from({length:capacity}, (_,j) => pieces[i+j] || 'frei'));
-                }
-            }
-            return {total, blanks:cuts.length, unused:cuts.length*capacity-total, cuts,
-                math: split ? '⌈' + a + ' / ' + capacity + '⌉ + ⌈' + b + ' / ' + capacity + '⌉ = ' + required(a) + ' + ' + required(b) + ' = ' + separate
-                    : '⌈(' + a + ' + ' + b + ') / ' + capacity + '⌉ = ' + shared,
-                reason: separate === shared ? 'Hier ergibt sich bei beiden Verfahren derselbe Bedarf. Bei 3 und 3 Teilen mit je 2 Plätzen macht die Losbildung einen Unterschied.'
-                    : split ? 'Wer vor dem Aufrunden addiert, unterschätzt den Bedarf um einen Rohling (' + shared + ' statt ' + separate + '). Die freien Plätze lassen sich nicht zwischen den Losen übertragen.'
-                    : 'Das gemeinsame Los erlaubt es, einen Rohling für beide Positionen zu verwenden. Dadurch entfällt ein Rohling.'};
-        }
-
-        function renderLots() {
-            const el = id => document.getElementById(id);
-            const result = calculateLots(Number(el('p10').value), Number(el('p20').value),
-                Number(el('yield-count').value), el('lots').value === 'split');
-            el('demand').textContent = result.total;
-            for (const key of ['blanks','unused','reason']) el(key).textContent = result[key];
-            el('math').textContent = result.math + '  ·  ⌈ ⌉ bedeutet aufrunden';
-            el('cuts').replaceChildren(...result.cuts.map((parts,i) => {
-                const row = document.createElement('div');
-                row.textContent = 'Rohling ' + (i+1);
-                for (const part of parts) {
-                    const cell = document.createElement('span');
-                    cell.dataset.part = part;
-                    cell.textContent = part === 'frei' ? part : 'Pos. ' + part;
-                    row.append(cell);
-                }
-                return row;
-            }));
-        }
-        document.querySelectorAll('.sample select').forEach(select => select.addEventListener('change', renderLots));
-        renderLots();
-
         // Add glitch effect on hover for hero title
         const heroTitle = document.querySelector('.hero-title');
         if (heroTitle) {
