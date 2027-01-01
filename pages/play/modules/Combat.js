@@ -1,6 +1,7 @@
 import { createRaiderFactory } from './Raider.js';
-import { createBlasts } from './Blast.js?v=5';
+import { createBlasts } from './Blast.js?v=7';
 import { CometRun } from './CometRun.js';
+import { CombatEvents } from './CombatEvents.js';
 
 const recordKey='space-adventure.patrol.v1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
@@ -45,7 +46,10 @@ export class Combat {
             return {mesh,boss,position:mesh.position,velocity:vector(),radius:boss?10:3.4,alive:false};
         });
         this.hunt=new CometRun(T,this.root);
-        this.targets=[...this.enemies,this.hunt.comet];
+        this.events=new CombatEvents(T,this);
+        this.targets=[...this.enemies,this.hunt.comet,this.events.missile];
+        this.trace=new T.Vector3();
+        this.lance={aim:new T.Vector3(),end:new T.Vector3(),active:false};
         // The Regent's golden screen is only strong at range. Flying inside
         // its perimeter or hitting it with an EMP exposes the core.
         this.barrier=new T.Mesh(new T.SphereGeometry(12.4,32,20),new T.ShaderMaterial({
@@ -134,9 +138,11 @@ export class Combat {
     }
 
     clear() {
+        this.lance.active=false;
         this.root.visible=this.barrier.visible=false;
         this.effects.reset();
         this.hunt.reset();
+        this.events.reset();
         for(const list of [this.shots,this.enemies,this.loot,this.caches]) {
             for(const item of list) item.mesh.visible=item.alive=false;
         }
@@ -164,7 +170,7 @@ export class Combat {
         this.score=this.kills=this.ore=this.chain=this.combo=this.age=0;
         this.regen=this.pulse=this.cool=this.hit=this.hurt=this.boost=this.stun=this.invulnerable=0;
         this.hintUntil=0;
-        this.nextSpawn=6;
+        this.nextSpawn=3.1;
         this.nextBoss=7;
         this.sequence=0;
         this.boss=this.enemies[this.enemies.length-1];
@@ -180,6 +186,26 @@ export class Combat {
     get price() {return 3+this.levels.reduce((sum,n)=>sum+n,0);}
     get empTime() {return 13-this.levels[2]*2;}
     get canBuy() {return this.ore>=this.price && this.levels.some(n=>n<4);}
+
+    blocked(from,to) {
+        const direction=this.trace.subVectors(to,from);
+        const length=direction.length();
+        if(!length) return false;
+        direction.divideScalar(length);
+        return this.coverDistance(from,direction,length)<=length;
+    }
+
+    coverDistance(from,direction,length) {
+        let nearest=Infinity;
+        for(const body of this.blockers) {
+            nearest=Math.min(nearest,contact(from,direction,body.position,body.radius));
+        }
+        for(const rock of this.rocks) {
+            if(rock.broken||from.distanceToSquared(rock.position)>(rock.radius+length)**2) continue;
+            nearest=Math.min(nearest,contact(from,direction,rock.position,rock.radius));
+        }
+        return nearest;
+    }
 
     upgrade(i) {
         if(!this.canBuy || !(this.levels[i]<4)) return false;
@@ -212,6 +238,10 @@ export class Combat {
         e.rush=!e.boss && serial%4===3;
         e.hp=e.max=e.boss?36+Math.min(54,this.kills):e.rush?2:3+Math.min(4,Math.floor(this.kills/11));
         e.fire=2.2+serial%3*.98;
+        if(e.boss) {
+            this.lance.active=false;
+            e.heavy=true;
+        }
         e.hit=e.charge=e.stunnedUntil=e.disarmedUntil=0;
         e.protected=false;
         e.mesh.lookAt(this.player);
@@ -220,20 +250,21 @@ export class Combat {
     reinforce(forward) {
         const count=this.enemies.filter(e=>e.alive&&!e.boss).length;
         const boss=this.kills>=this.nextBoss && !this.boss.alive;
-        const cap=Math.min(7,3+Math.floor(this.kills/6))-(this.boss.alive?1:0);
+        const cap=Math.min(7,4+Math.floor(this.kills/6))-(this.boss.alive?1:0);
         if(!boss && count>=cap) return;
         const e=boss?this.boss:this.enemies.find(enemy=>!enemy.alive&&!enemy.boss);
         if(!e) return;
         // Approach from different bearings. Never materialize in a planet.
         for(let i=0;i<12;i++){
-            const angle=(Math.random()-.5)*(boss?1.1:3.8);
+            const angle=(Math.random()-.5)*(boss||count===0?1.1:3.8);
             const pos=this.v.copy(forward).applyAxisAngle(this.a.set(0,1,0),angle);
             pos.y+=(Math.random()-.5)*.88;
             pos.normalize().multiplyScalar(boss?158:105+Math.random()*40).add(this.player);
             if(this.blockers.some(body=>body.position.distanceTo(pos)<body.radius+26)) continue;
+            if(this.rocks.some(rock=>!rock.broken&&rock.position.distanceTo(pos)<rock.radius+e.radius)) continue;
+            if(this.enemies.some(other=>other.alive&&other.position.distanceTo(pos)<24)) continue;
             this.spawn(e,pos);
             if(boss) {
-                this.nextBoss=this.kills+10;
                 this.toast('Kommandoschiff im Anflug',3);
                 this.sound.play('lost');
             }
@@ -272,10 +303,10 @@ export class Combat {
         e.hp-=power;
         if(e.hp>0) return;
         e.alive=e.mesh.visible=false;
-        if(e.boss) this.barrier.visible=false;
+        if(e.boss) this.lance.active=this.barrier.visible=false;
         this.kills++;
-        if(this.kills===1) this.toast('Fliege zu goldenen Kristallen für Upgrades',3);
-        if(!this.enemies.some(enemy=>enemy.alive)) this.nextSpawn=Math.min(1.45,this.nextSpawn);
+        this.events.offerRing(e.position);
+        if(!this.enemies.some(enemy=>enemy.alive)) this.nextSpawn=Math.min(1.1,this.nextSpawn);
         this.chain=this.combo>0?Math.min(5,this.chain+1):1;
         this.combo=5;
         this.award((e.boss?1300:100)*this.chain);
@@ -283,6 +314,7 @@ export class Combat {
         this.sound.play('boom');
         this.drop(e.position,e.boss?7:1);
         if(e.boss) {
+            this.nextBoss=this.kills+12;
             this.hull=Math.min(100,this.hull+50);
             this.toast('Kommandoschiff zerstört · Hülle repariert',2);
         }
@@ -304,6 +336,8 @@ export class Combat {
         this.stun=2.3;
         this.effects.burst(this.player,'nova');
         this.sound.play('nova');
+        const missile=this.events.missile;
+        if(missile.alive&&missile.position.distanceTo(this.player)<=100) this.events.reflect(false);
         for(const bullet of this.shots) {
             if(bullet.alive&&bullet.position.distanceTo(this.player)<100) bullet.alive=bullet.mesh.visible=false;
         }
@@ -313,7 +347,7 @@ export class Combat {
             e.fire=Math.max(e.fire,1.5);
             e.stunnedUntil=this.age+this.stun;
             e.disarmedUntil=this.age+6;
-            if(e.boss) e.protected=this.barrier.visible=false;
+            if(e.boss) e.protected=this.barrier.visible=this.lance.active=false;
         }
     }
 
@@ -370,8 +404,10 @@ export class Combat {
         const victim=this.focus;
         const power=1+this.levels[0]*.5;
         this.effects.burst(this.end,'spark');
-        if(victim.comet) this.hunt.strike(this,power);
+        if(victim.rocket) this.events.intercept();
+        else if(victim.comet) this.hunt.strike(this,power);
         else if(victim.group) {
+            this.events.addCharge(6);
             this.hit=.16;
             if(!victim.hp) victim.hp=Math.ceil(victim.radius*.75);
             victim.hp-=power;
@@ -389,7 +425,10 @@ export class Combat {
                 this.toast('Energieschild · Näher als 80 m heranfliegen oder EMP nutzen',2.8);
                 this.hintUntil=this.age+6;
             }
-        } else this.damage(victim,power);
+        } else {
+            this.events.addCharge(victim.boss?6:victim.hp<=power?26:12);
+            this.damage(victim,power);
+        }
     }
 
     // Escorts intercept incoming plasma first, then engage nearby targets.
@@ -447,11 +486,36 @@ export class Combat {
         this.sound.play('enemyShot');
     }
 
+    // Lock onto a point in space. The pilot has 1.6 s to leave the line of fire.
+    chargeLance(boss) {
+        const beam=this.lance;
+        if(!beam.active) {
+            beam.active=true;
+            beam.aim.copy(this.player);
+            this.sound.play('lock');
+        }
+        const origin=boss.position;
+        const direction=this.trace.subVectors(beam.aim,origin).normalize();
+        const length=Math.min(235,this.coverDistance(origin,direction,235));
+        beam.end.copy(origin).addScaledVector(direction,length);
+        beam.danger=contact(origin,direction,this.player,5.5)<=length;
+        const fired=boss.fire<=0;
+        this.effects.lance(origin,beam.end,fired);
+        if(!fired) return;
+        if(beam.danger) this.takeHit(32);
+        else this.award(150);
+        this.sound.play('lance');
+        beam.active=boss.heavy=false;
+        boss.fire=1.8;
+    }
+
     hostiles(dt,velocity,forward) {
         this.nextSpawn-=dt;
         if(this.nextSpawn<=0 || (this.kills>=this.nextBoss&&!this.boss.alive)) {
             this.reinforce(forward);
-            this.nextSpawn=Math.max(1.05,3.55-this.kills*.09);
+            // Stagger a wingman behind the first arrival after the sky clears.
+            const count=this.enemies.filter(e=>e.alive).length;
+            this.nextSpawn=count<=1 ? 1.2 : Math.max(1.1,2.4-this.kills*.055);
         }
         for(const e of this.enemies) {
             if(!e.alive) continue;
@@ -461,6 +525,8 @@ export class Combat {
                 if(e.boss) {
                     e.position.copy(this.player).addScaledVector(forward,156);
                     this.barrier.position.copy(e.position);
+                    this.lance.active=false;
+                    e.fire=2.4;
                 }
                 else e.mesh.visible=e.alive=false;
                 continue;
@@ -502,11 +568,13 @@ export class Combat {
             }
             e.mesh.lookAt(this.player);
             e.mesh.rotateZ(sin*.23);
-            if(!stun && distance<148) e.fire-=dt;
-            e.charge=stun?0:clamp(1-e.fire/.82,0,1);
-            if(e.fire<=0 && !stun) {
+            if(!stun && (distance<148||e.boss&&this.lance.active)) e.fire-=dt;
+            e.charge=stun?0:clamp(1-e.fire/(e.boss&&e.heavy?1.6:.82),0,1);
+            if(e.boss&&e.heavy&&!stun&&e.fire<=1.6) this.chargeLance(e);
+            else if(e.fire<=0 && !stun) {
                 this.volley(e,velocity);
-                e.fire=e.boss?1.75:Math.max(1.7,3.7-this.kills*.055)+Math.random()*.9;
+                if(e.boss) e.heavy=true;
+                e.fire=e.boss?3.5:Math.max(1.7,3.7-this.kills*.055)+Math.random()*.9;
             }
             e.hit=Math.max(0,e.hit-dt*4);
             e.mesh.userData.animate(this.age,e.hit,e.charge);
@@ -588,16 +656,18 @@ export class Combat {
         for(const k of ['combo','pulse','hurt','hit','boost','regen','invulnerable']) this[k]=Math.max(0,this[k]-dt);
         if(this.regen===0 && this.hull>0) this.shield=Math.min(this.capacity,this.shield+dt*(6+3*this.levels[1]));
         for(const r of this.rocks) if(r.broken && this.age>=r.broken && this.player.distanceTo(r.position)>r.radius+22) this.restore(r);
+        if(input.nova) this.nova();
         this.hostiles(dt,velocity,forward);
         this.hunt.update(dt,this,game,input.reduced);
-        if(input.nova) this.nova();
         this.sight(camera,input.pointer,game.assist);
         if(input.fire && this.cool<=0) {
             const wing=game.ship ? this.wing.set(1,0,0).applyQuaternion(game.ship.quaternion) : right;
             this.fire(wing,forward);
         }
+        if(input.arc) this.events.fireArc();
         if(!input.fire) this.cool=Math.max(0,this.cool);
         this.bolts(dt,previous);
+        this.events.update(dt,game,input.reduced);
         if(this.hull>0) this.salvage(dt);
         this.effects.update(dt,camera,input.reduced);
     }

@@ -9,7 +9,7 @@ export const GATE = 13;
 export const BASE = [0,5,-6];
 
 // A swept test prevents fast flights from skipping a gate between frames.
-export function crossesGate(a,b,center,normal) {
+export function crossesGate(a,b,center,normal,radius=GATE) {
     const da=(a.x-center.x)*normal.x+(a.y-center.y)*normal.y+(a.z-center.z)*normal.z;
     const db=(b.x-center.x)*normal.x+(b.y-center.y)*normal.y+(b.z-center.z)*normal.z;
     if (da*db>0 || da===db) return false;
@@ -17,7 +17,7 @@ export function crossesGate(a,b,center,normal) {
     const x=a.x+(b.x-a.x)*u-center.x;
     const y=a.y+(b.y-a.y)*u-center.y;
     const z=a.z+(b.z-a.z)*u-center.z;
-    return x*x+y*y+z*z < GATE*GATE;
+    return x*x+y*y+z*z < radius*radius;
 }
 
 export function createCourse(T,scene) {

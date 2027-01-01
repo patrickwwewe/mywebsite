@@ -1,13 +1,13 @@
-import { Sound } from './Sound.js?v=5';
-import { Combat, modules } from './Combat.js?v=5';
-import { createScope } from './Scope.js?v=5';
+import { Sound } from './Sound.js?v=7';
+import { Combat, modules } from './Combat.js?v=7';
+import { createScope } from './Scope.js?v=7';
 import { bindFlightPointer } from './FlightPointer.js?v=5';
 import { captureLift, placeFlightView } from './FlightView.js';
 import { createStarship } from './Starship.js?v=6';
 import { createStation } from './Station.js';
 import { createWorlds } from './Worlds.js';
 import { CENTER, RADIUS, createBlackHole } from './BlackHole.js';
-import { BASE, createCourse, createBelt, createFlightDust, targets, legs, crossesGate } from './Course.js?v=6';
+import { BASE, createCourse, createBelt, createFlightDust, targets, legs, crossesGate } from './Course.js?v=7';
 
 const T=window.THREE;
 const $=id=>document.getElementById(id);
@@ -473,10 +473,10 @@ class GameEngine {
         let impact=Math.max(this.shield,clamp((87-coreDistance)/33,0,1));
         if(this.free) {
             this.combat.update(dt,this,{
-                pointer:this.pointing&&!held('Space','fire') ? this.cursor : null, nova:this.wantNova,
+                pointer:this.pointing&&!held('Space','fire') ? this.cursor : null, nova:this.wantNova,arc:this.wantArc,
                 fire:this.tapShot||held('Space','fire','mouseFire'),reduced:reduced.matches
             });
-            this.tapShot=this.wantNova=false;
+            this.tapShot=this.wantNova=this.wantArc=false;
             if(this.combat.locked?.comet && !this.combat.locked.alive) {
                 this.combat.locked=null;
                 this.lock(this.restoreAssist);
@@ -516,7 +516,7 @@ class GameEngine {
             this.resetPointer();
             this.pointing=false;
         }
-        this.tapShot=this.wantNova=false;
+        this.tapShot=this.wantNova=this.wantArc=false;
         if(keepMotion) {
             // E starts the game and later climbs. Don't carry the launch key.
             for(const code of keys) {
@@ -572,7 +572,10 @@ class GameEngine {
                 lines[2]=lines[2].replace('mit U die','die');
             }
             if(reason==='menu') {
-                const controls=matchMedia('(pointer:coarse)').matches?'Tippe auf „Komet“':'Drücke X';
+                const touch=matchMedia('(pointer:coarse)').matches;
+                const controls=touch?'Tippe auf „Komet“':'Drücke X';
+                lines.unshift('Schieß Lenkraketen ab oder schick sie mit dem EMP zurück. Eine Rolle innerhalb von 36 m kontert die Rakete und lädt den Blitz sofort auf.');
+                lines.unshift('Lasertreffer laden den Kettenblitz. '+(touch?'Tippe auf „Blitz“':'Drücke R')+', um bis zu fünf Gegner zu treffen oder das Bossschild zu öffnen. Flieg durch blaue Ringe für volle Ladung, Schild und Schnellfeuer.');
                 lines.push(controls+', um den violetten Kometen zu verfolgen. Zerstöre ihn für 18 Sekunden Begleitschutz.');
             }
             if(shopping) {
@@ -592,7 +595,10 @@ class GameEngine {
                     };
                     $('upgrades').append(btn);
                 });
-            } else lines.push(b.kills+' Abschüsse · '+b.score+' Punkte · Rekord '+b.record);
+            } else {
+                lines.push(b.kills+' Abschüsse · '+b.score+' Punkte · Rekord '+b.record);
+                if(b.events.rings||b.events.counters) lines.push('Energieringe '+b.events.rings+' · Raketenkonter '+b.events.counters);
+            }
         } else if(reason==='menu'&&this.best) lines.push('Persönliche Bestzeit · '+fmt(this.best)+' s');
         for(const line of lines) {
             const p=document.createElement('p');
@@ -611,6 +617,7 @@ class GameEngine {
         $('shop').onclick=()=>this.pause('shop');
         $('trackComet').onclick=()=>this.trackComet();
         $('emp').onclick=()=>{this.wantNova=true;};
+        $('arc').onclick=()=>{this.wantArc=true;};
         $('observe').onclick=$('return').onclick=()=>this.observe();
         const zoom=factor=>this.distance=clamp(this.distance*factor,95,900);
         $('closer').onclick=()=>zoom(.8);
@@ -672,6 +679,7 @@ class GameEngine {
                 if(e.code==='KeyV') $('view').click();
                 if(this.free) {
                     if(e.code==='KeyQ') this.wantNova=true;
+                    if(e.code==='KeyR') this.wantArc=true;
                     if(e.code==='KeyX') this.trackComet();
                     if(e.code==='KeyU') this.pause('shop');
                     if(e.code==='Space') {this.tapShot=true;this.pointing=false;}

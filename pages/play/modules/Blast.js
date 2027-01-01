@@ -102,6 +102,16 @@ export function createBlasts(T, parent) {
         emit(glow,end,ice,.61,.094,.88);
     }
 
+    function lance(start,end,fired) {
+        if(fired) {
+            emit(beam,start,orange,3.8,.34,1.34).delta.copy(end);
+            emit(glow,start,gold,9,.44,1.22);
+        } else {
+            // The thin sight line lasts just this frame, even on slow GPUs.
+            emit(beam,start,red,.23,.001,.79).delta.copy(end);
+        }
+    }
+
     function scatter(v,distance) {
         const z = Math.random()*2-1, angle = Math.random()*Math.PI*2;
         const r = Math.sqrt(1-z*z);
@@ -200,5 +210,5 @@ export function createBlasts(T, parent) {
         cursor = geometry.instanceCount = 0;
         batch.visible = false;
     }
-    return {laser,burst,update,reset};
+    return {laser,lance,burst,update,reset};
 }

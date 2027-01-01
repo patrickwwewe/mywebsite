@@ -19,6 +19,73 @@ export function createScope(T,canvas) {
             c.lineTo(x+a*r,y+b*r);c.lineTo(x+a*r*.57,y+b*r);c.stroke();
         }
     }
+    // Keep urgent markers on screen even when the ship loops past them.
+    function bearing(position,game,w,h) {
+        p.copy(position).project(game.camera);
+        if(p.z<=1&&Math.abs(p.x)<.84&&Math.abs(p.y)<.65) {
+            return {x:(1+p.x)*w/2,y:(1-p.y)*h/2,edge:false};
+        }
+        v.copy(position).applyMatrix4(game.camera.matrixWorldInverse);
+        const a=Math.atan2(-v.y,v.x||.001);
+        return {x:w*(.5+.39*Math.cos(a)),y:h*(.5+.26*Math.sin(a)),edge:true,a};
+    }
+    function tag(label,x,y,w,color) {
+        const width=c.measureText(label).width+14;
+        x=Math.min(w-width/2-5,Math.max(width/2+5,x));
+        c.fillStyle='#041120eb';c.fillRect(x-width/2,y-13,width,20);
+        c.fillStyle=color;c.fillText(label,x,y+1);
+    }
+    function pointer(point,color) {
+        c.save();c.translate(point.x,point.y);c.rotate(point.a);
+        c.strokeStyle=color;c.lineWidth=3;
+        c.beginPath();c.moveTo(-5,-6);c.lineTo(3,0);c.lineTo(-5,6);c.stroke();
+        c.restore();
+    }
+    function events(game,w,h,compact) {
+        const b=game.combat,{missile,ring,remaining,charge}=b.events;
+        const button=el('arc');
+        if(button.dataset.power!==String(charge)) {
+            button.dataset.power=charge;
+            button.disabled=charge<100;
+            button.style.setProperty('--charge',charge+'%');
+            show('charge',charge===100?'bereit':charge+' %');
+        }
+        if(ring.visible) {
+            const point=bearing(ring.position,game,w,h);
+            const d=game.position.distanceTo(ring.position);
+            const color=remaining<2?gold:ice;
+            if(point.edge) pointer(point,color);
+            else if(d>15) {
+                const r=Math.min(h*.18,11*h*game.camera.projectionMatrix.elements[5]/(2*ring.position.distanceTo(game.camera.position)));
+                tag((compact?'Ring':'Energiering')+' · '+Math.ceil(remaining)+' s',point.x,Math.max(30,point.y-r-14),w,color);
+            }
+        }
+        if(b.lance.active) {
+            const danger=b.lance.danger,color=danger?'#ff8b67':ice;
+            const y=h*(compact ? .34 : .26);
+            const text=danger?'Schwerer Laser · Ausweichen!':'Außerhalb der Schusslinie';
+            const length=c.measureText(text).width+14;
+            tag(text,w/2,y,w,color);
+            c.fillStyle=color;
+            c.fillRect((w-length)/2,y+7,length*Math.max(0,b.boss.fire)/1.6,3);
+        }
+        if(!missile.mesh.visible) return;
+        const point=bearing(missile.position,game,w,h);
+        const {x,y}=point;
+        const d=game.position.distanceTo(missile.position);
+        const ready=game.evadeCooldown<=0&&d<=36;
+        const color=missile.returning?ice:ready?gold:'#ff7457';
+        if(point.edge) pointer(point,color);
+        else {
+            c.save();c.translate(x,y);c.rotate(Math.PI/4);
+            c.strokeStyle=color;c.lineWidth=2;c.strokeRect(-10,-10,20,20);
+            c.restore();
+        }
+        if(missile.returning) return;
+        const label=ready?(compact?'Rolle · Boost + seitwärts':'Jetzt rollen · Shift + A/D'):
+            'Rakete · '+Math.round(d)+' m'+(b.pulse<=0&&d<=100?' · EMP':'');
+        tag(label,x,y+(y<h*.38?31:-22),w,color);
+    }
     function radar(game,size,x,y) {
         const battle=game.combat;
         c.save();c.translate(x,y);
@@ -38,6 +105,8 @@ export function createScope(T,canvas) {
             c.beginPath();c.arc(dx,dy,r,0,Math.PI*2);c.fill();
         };
         dot({position:game.core},'#bb9ff8',3.3);
+        if(battle.events.ring.visible) dot(battle.events.ring,ice,3.8);
+        if(battle.events.missile.alive) dot(battle.events.missile,'#ff4322',4.2);
         for(const cache of battle.caches) if(cache.alive) dot(cache,ice,2.4);
         for(const item of battle.loot) if(item.alive) dot(item,gold,1.8);
         for(const e of battle.enemies) if(e.alive) dot(e,e.boss?gold:red,e.boss?4.7:3);
@@ -59,6 +128,8 @@ export function createScope(T,canvas) {
         show('shieldValue',Math.ceil(b.shield));show('hullValue',Math.ceil(b.hull));
         show('points',b.score.toLocaleString('de-AT'));show('kills',b.kills+(b.kills===1?' Abschuss':' Abschüsse'));
         show('chain',b.combo>0&&b.chain>1?'×'+b.chain:'');
+        el('streak').hidden=!(b.combo>0);
+        if(b.combo>0) el('streak').firstElementChild.style.transform='scaleX('+b.combo/5+')';
         show('zone',b.boost>0?'Schnellfeuer · '+Math.ceil(b.boost)+' s':b.boss.alive?'Kommandoschiff':'Freies Gefecht');
         const hunt=b.hunt;
         el('trackComet').hidden=!hunt.comet.alive;
@@ -77,7 +148,7 @@ export function createScope(T,canvas) {
         c.font='600 '+(compact?11:13)+'px system-ui';c.textAlign='center';
         c.shadowColor='#030812';c.shadowBlur=4;c.lineWidth=1.6;
         for(const e of b.targets) {
-            if(!e.alive) continue;
+            if(!e.alive||e.rocket) continue;
             const color=e.comet?violet:e.boss?gold:red;
             const dist=game.position.distanceTo(e.position);
             p.copy(e.position).project(game.camera);
@@ -120,6 +191,7 @@ export function createScope(T,canvas) {
                 c.fillStyle=ice;c.fillText((compact?'':'Versorgung · ')+Math.round(dist)+' m',x,y+24);
             }
         }
+        events(game,w,h,compact);
         const x=(b.aim.x+1)*w/2,y=(1-b.aim.y)*h/2;
         c.strokeStyle=b.hit>0?gold:b.focus?ice:'#f6feff';
         c.lineWidth=1.5;
