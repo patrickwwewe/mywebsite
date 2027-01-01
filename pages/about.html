@@ -108,545 +108,210 @@
            ==================================================================== */
 
         .main-content {
-            margin-top: 100px;
-            padding: 60px 40px;
-            max-width: 1200px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-
-        .hero-section {
-            text-align: center;
-            margin-bottom: 80px;
-        }
-
-        .hero-title {
-            font-size: clamp(2.5rem, 5vw, 4rem);
-            font-weight: 300;
-            margin-bottom: 20px;
-            background: linear-gradient(135deg, var(--accent-white), var(--neon-cyan));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .hero-subtitle {
-            font-size: 1.2rem;
-            color: var(--accent-dim);
-            font-weight: 300;
-            letter-spacing: 1px;
-        }
-
-        /* ====================================================================
-                                   CONTENT GRID
-           ====================================================================
-           Glasmorphism-Karten mit eleganten Effekten
-           ==================================================================== */
-
-        .content-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 30px;
-            margin-bottom: 60px;
-        }
-
-        .content-card {
-            background: linear-gradient(135deg, var(--glass), rgba(255,255,255,0.02));
-            border: 1px solid var(--border-subtle);
-            border-radius: 12px;
-            padding: 40px;
-            backdrop-filter: blur(10px);
-            transition: all 0.4s ease;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .content-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
-            transition: left 0.6s ease;
-        }
-
-        .content-card:hover::before {
-            left: 100%;
-        }
-
-        .content-card:hover {
-            border-color: rgba(0, 240, 255, 0.3);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-            transform: translateY(-5px);
-        }
-
-        .card-icon {
-            font-size: 2.5rem;
-            margin-bottom: 20px;
-            display: block;
-        }
-
-        .card-title {
-            font-size: 1.4rem;
-            font-weight: 500;
-            margin-bottom: 15px;
-            color: var(--accent-white);
-        }
-
-        .card-text {
-            color: var(--accent-dim);
-            line-height: 1.6;
-            font-size: 0.95rem;
-        }
-
-        /* ====================================================================
-                                   EXPERIENCE TIMELINE
-           ====================================================================
-           Elegante Timeline für Berufserfahrung
-           ==================================================================== */
-
-        .experience-section {
-            margin: 80px 0;
-        }
-
-        .timeline {
-            position: relative;
-            max-width: 900px;
+            max-width: 1140px;
             margin: 0 auto;
-            padding: 20px 0 20px 60px;
+            padding: 142px 40px 72px;
+        }
+        [id] { scroll-margin-top: 104px; }
+        a:focus-visible, summary:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 4px; }
+
+        .hero-section { text-align: center; }
+        .hero-title {
+            font-size: clamp(2.75rem, 6vw, 4.75rem);
+            font-weight: 700;
+            letter-spacing: -.045em;
+            line-height: 1.14;
+            margin-bottom: 14px;
+            background: linear-gradient(115deg, #f8feff 19%, var(--neon-cyan) 83%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .hero-subtitle {
+            font-size: clamp(1.05rem, 2vw, 1.35rem);
+            color: #c3ceda;
+            font-weight: 450;
+            text-wrap: balance;
+        }
+        .jump {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px clamp(14px, 4vw, 32px);
+            margin-top: 18px;
+        }
+        .jump a, .project-link {
+            color: var(--neon-cyan);
+            font-size: .95rem;
+            font-weight: 500;
+            text-underline-offset: 5px;
+            text-decoration-color: #17808a;
+        }
+        .jump a { padding: 10px 0; }
+        .project-link { display: inline-block; margin-top: 16px; }
+        .jump a:hover, .project-link:hover { text-decoration-color: currentColor; }
+        .demos { display: flex; flex-wrap: wrap; gap: 0 24px; }
+
+        .experience-section { margin-top: 42px; }
+        .skills-section, .personal-section { margin-top: 60px; }
+        .section-title {
+            font-size: clamp(1.45rem, 3vw, 1.9rem);
+            letter-spacing: -.025em;
+            text-align: center;
+            margin-bottom: 26px;
+            text-wrap: balance;
+        }
+        .timeline-title, .card-title {
+            font-size: 1.22rem;
+            line-height: 1.35;
+            font-weight: 620;
+            letter-spacing: -.015em;
+            margin-bottom: 8px;
+            hyphens: auto;
+        }
+        .timeline-content, .content-card, .personal-card {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            padding: clamp(20px, 2.2vw, 27px);
+            border-radius: 14px;
+            background: linear-gradient(130deg, #0e131c, #080a10);
+            border: 1px solid #222b38;
+            transition: border-color .2s ease;
+        }
+        .timeline-content:hover, .content-card:hover, .personal-card:hover { border-color: #235662; }
+        .experience-text, .card-text, dd {
+            color: #c3ceda;
+            line-height: 1.6;
+            font-size: .97rem;
+            text-wrap: pretty;
+        }
+        .experience-text strong { color: #f4fcff; font-weight: 620; }
+        .card-text + .card-text { margin-top: 10px; }
+        .timeline-role, .tech-stack {
+            color: #64e6f4;
+            font-size: .9rem;
+            font-weight: 500;
+            line-height: 1.55;
+            margin-bottom: 12px;
         }
 
+        /* Berufspraxis */
+        .timeline {
+            max-width: 1000px;
+            margin: auto;
+            position: relative;
+            display: grid;
+            gap: 22px;
+            padding-left: 32px;
+        }
         .timeline::before {
             content: '';
             position: absolute;
-            left: 20px;
-            top: 0;
-            bottom: 0;
-            width: 2px;
-            background: linear-gradient(180deg, rgba(0, 240, 255, 0.3), var(--neon-cyan), rgba(0, 240, 255, 0.8));
-            border-radius: 1px;
+            left: 5px;
+            inset-block: 0;
+            width: 1px;
+            background: linear-gradient(#1b5666, #00cfde, #15505b);
         }
-
         .timeline-item {
             position: relative;
-            margin: 40px 0;
-            display: flex;
-            align-items: flex-start;
-            flex-direction: row;
+            display: grid;
+            grid-template-columns: 152px minmax(0, 1fr);
+            gap: 18px;
         }
-
         .timeline-item::before {
             content: '';
             position: absolute;
-            left: -43px;
-            top: 12px;
-            width: 8px;
-            height: 8px;
-            background: var(--neon-cyan);
+            left: -31px;
+            top: 17px;
+            width: 9px;
+            height: 9px;
             border-radius: 50%;
-            box-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+            background: var(--neon-cyan);
+            box-shadow: 0 0 12px #00e9ff99;
         }
-
         .timeline-date {
-            flex: 0 0 140px;
-            text-align: left;
+            padding-top: 11px;
             color: var(--neon-cyan);
-            font-size: 0.85rem;
-            font-weight: 600;
-            background: transparent;
-            padding: 8px 0;
-            margin-right: 30px;
-            position: relative;
+            font-size: .9rem;
+            font-weight: 570;
+            font-variant-numeric: tabular-nums;
         }
-
-        .timeline-content {
-            flex: 1;
-            background: linear-gradient(135deg, var(--glass), rgba(255,255,255,0.02));
-            border: 1px solid var(--border-subtle);
-            border-radius: 12px;
-            padding: 25px;
-            -webkit-backdrop-filter: blur(10px);
-            backdrop-filter: blur(10px);
-            transition: all 0.4s ease;
-            position: relative;
-        }
-
-        .timeline-content:hover {
-            border-color: rgba(0, 240, 255, 0.3);
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-        }
-
-        .timeline-title {
-            font-size: 1.2rem;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: var(--accent-white);
-        }
-
-        .timeline-role {
-            color: var(--neon-cyan);
-            font-size: 0.9rem;
-            font-weight: 500;
-            margin-bottom: 15px;
-        }
-
-        .timeline-details {
+        .project-depth { margin-top: 17px; border-top: 1px solid #233241; }
+        .project-depth summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
             list-style: none;
-            padding: 0;
-        }
-
-        .timeline-details li {
-            color: var(--accent-dim);
-            font-size: 0.85rem;
-            line-height: 1.5;
-            margin-bottom: 8px;
-            padding-left: 20px;
-            position: relative;
-        }
-
-        .timeline-details li::before {
-            content: '▸';
-            position: absolute;
-            left: 0;
-            color: var(--neon-cyan);
-            font-size: 0.7rem;
-        }
-
-        /* ====================================================================
-                                   SKILLS SECTION
-           ====================================================================
-           Minimalistic Progress Bars mit Glow-Effekt
-           ==================================================================== */
-
-        .skills-section {
-            margin-top: 80px;
-        }
-
-        .section-title {
-            font-size: 2rem;
-            font-weight: 300;
-            text-align: center;
-            margin-bottom: 50px;
-            color: var(--accent-white);
-        }
-
-        .skills-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 25px;
-        }
-
-        .skill-item {
-            padding: 20px 0;
-        }
-
-        .skill-name {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 10px;
-            font-size: 0.9rem;
-            color: var(--accent-dim);
-        }
-
-        .skill-bar {
-            width: 100%;
-            height: 2px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 1px;
-            overflow: hidden;
-        }
-
-        .skill-progress {
-            height: 100%;
-            background: linear-gradient(90deg, var(--neon-cyan), rgba(0, 240, 255, 0.6));
-            border-radius: 1px;
-            transition: width 2s ease;
-            box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
-            width: 0%; /* Initial state */
-        }
-
-        /* Skill Level Classes */
-        .skill-95 { width: 95% !important; }
-        .skill-92 { width: 92% !important; }
-        .skill-90 { width: 90% !important; }
-        .skill-88 { width: 88% !important; }
-        .skill-85 { width: 85% !important; }
-        .skill-82 { width: 82% !important; }
-        .skill-80 { width: 80% !important; }
-        .skill-78 { width: 78% !important; }
-        .skill-75 { width: 75% !important; }
-
-        /* Skill Categories */
-        .skill-category {
-            margin-bottom: 50px;
-        }
-
-        .skill-category-title {
-            font-size: 1.4rem;
-            font-weight: 500;
-            color: var(--accent-white);
-            margin-bottom: 25px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid var(--border-subtle);
-        }
-
-        /* ====================================================================
-                                   PERSONAL SECTION
-           ====================================================================
-           Persönliche Skills, Sprachen und Hobbies
-           ==================================================================== */
-
-        .personal-section {
-            margin-top: 80px;
-        }
-
-        .personal-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
-        }
-
-        .personal-card {
-            background: linear-gradient(135deg, var(--glass), rgba(255,255,255,0.02));
-            border: 1px solid var(--border-subtle);
-            border-radius: 12px;
-            padding: 30px;
-            -webkit-backdrop-filter: blur(10px);
-            backdrop-filter: blur(10px);
-            transition: all 0.4s ease;
-            text-align: center;
-        }
-
-        .personal-card:hover {
-            border-color: rgba(0, 240, 255, 0.3);
-            transform: translateY(-5px);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
-        }
-
-        .language-list {
-            text-align: left;
-            margin-top: 20px;
-        }
-
-        .language-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 8px 0;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .language-item:last-child {
-            border-bottom: none;
-        }
-
-        .language-level {
-            color: var(--neon-cyan);
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
-
-        .soft-skills {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            justify-content: center;
-            margin-top: 20px;
-        }
-
-        .skill-tag {
-            background: rgba(0, 240, 255, 0.1);
-            color: var(--neon-cyan);
-            padding: 6px 12px;
-            border-radius: 15px;
-            font-size: 0.8rem;
-            border: 1px solid rgba(0, 240, 255, 0.3);
-            transition: all 0.3s ease;
-        }
-
-        .skill-tag:hover {
-            background: rgba(0, 240, 255, 0.2);
-            transform: translateY(-2px);
-        }
-
-        .hobbies {
-            text-align: left;
-            margin-top: 20px;
-        }
-
-        .hobby-item {
-            display: flex;
-            align-items: center;
-            padding: 10px 0;
-            color: var(--accent-dim);
-            transition: color 0.3s ease;
-        }
-
-        .hobby-item:hover {
-            color: var(--accent-white);
-        }
-
-        .hobby-icon {
-            margin-right: 12px;
-            font-size: 1.2rem;
-        }
-
-        /* ====================================================================
-                                   RESPONSIVE DESIGN
-           ====================================================================
-           Mobile-optimierte Anpassungen
-           ==================================================================== */
-
-        @media (max-width: 768px) {
-            .nav-menu {
-                gap: 20px;
-                padding: 15px 20px;
-                flex-wrap: wrap;
-            }
-
-            .nav-item {
-                font-size: 11px;
-                padding: 5px 8px;
-            }
-
-            .main-content {
-                padding: 40px 20px;
-                margin-top: 80px;
-            }
-
-            .content-grid, .personal-grid {
-                grid-template-columns: 1fr;
-                gap: 20px;
-            }
-        }
-
-        /* Tablet-Ansicht: 2 Spalten */
-        @media (max-width: 1024px) and (min-width: 769px) {
-            .content-grid {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 25px;
-            }
-        }
-
-        /* Desktop-Ansicht: Immer 3 Spalten */
-        @media (min-width: 1025px) {
-            .content-grid {
-                grid-template-columns: repeat(3, 1fr);
-            }
-
-            .content-card, .personal-card {
-                padding: 25px 20px;
-            }
-
-        }
-
-        @media (max-width: 768px) {
-            /* Mobile Skills */
-            .skills-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .skill-category-title {
-                font-size: 1.2rem;
-            }
-
-            .soft-skills {
-                gap: 6px;
-            }
-
-            .skill-tag {
-                font-size: 0.75rem;
-                padding: 4px 8px;
-            }
-        }
-
-        /* ====================================================================
-                                   LOADING ANIMATION
-           ====================================================================
-           Subtle Fade-in Animationen für Content
-           ==================================================================== */
-
-        .fade-in {
-            opacity: 0;
-            transform: translateY(20px);
-            animation: fadeInUp 0.8s ease forwards;
-        }
-
-        .fade-in-delay-1 { animation-delay: 0.2s; }
-        .fade-in-delay-2 { animation-delay: 0.4s; }
-        .fade-in-delay-3 { animation-delay: 0.6s; }
-
-        @keyframes fadeInUp {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-    
-        .hero-section { margin-bottom: 48px; }
-        .profile-intro, .experience-text {
-            font-size: 1rem;
-            line-height: 1.65;
-            color: #c3ceda;
-        }
-        .profile-intro { max-width: 700px; margin: 22px auto 0; }
-        .experience-section { margin: 48px 0 70px; }
-        .experience-section .section-title { margin-bottom: 24px; }
-        .timeline { max-width: 1000px; padding-block: 0; }
-        .timeline-item { margin-block: 28px; }
-        .timeline-content, .content-card, .personal-card { min-width: 0; overflow-wrap: anywhere; }
-        .timeline-content details { margin-top: 15px; border-top: 1px solid var(--border-subtle); }
-        .timeline-content summary, .project-link {
-            color: var(--neon-cyan);
+            padding: 13px 0 3px;
+            min-height: 44px;
             font-size: .96rem;
-            font-weight: 500;
-            line-height: 1.55;
+            font-weight: 550;
+            color: var(--neon-cyan);
             cursor: pointer;
         }
-        .timeline-content summary { padding-top: 14px; }
-        .timeline-content details p { margin-top: 10px; }
-        .project-link { display: inline-block; margin-top: 18px; text-underline-offset: 4px; }
-        summary:focus-visible, a:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 4px; }
+        .project-depth summary::-webkit-details-marker { display: none; }
+        .project-depth summary::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            flex: none;
+            background: linear-gradient(currentColor,currentColor) center / 14px 2px no-repeat,
+                        linear-gradient(currentColor,currentColor) center / 2px 14px no-repeat;
+        }
+        .project-depth[open] summary::after { background-size: 14px 2px, 0 0; }
+        .project-depth summary:hover { color: white; }
+        .project-depth dl { margin: 17px 0 0; }
+        dt { font-weight: 600; line-height: 1.45; color: #eff8ff; }
+        dd { margin-top: 3px; }
+        dd + dt { margin-top: 14px; }
 
+        /* Kompetenzen und Profil */
+        .content-grid, .personal-grid { display: grid; gap: 18px; }
+        .content-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+        .personal-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+        .content-card .card-title {
+            color: #79eef8;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #233241;
+        }
+
+        @media (max-width: 960px) {
+            .personal-grid { grid-template-columns: 1fr; }
+            .nav-menu { gap: clamp(18px, 4vw, 40px); }
+        }
         @media (max-width: 768px) {
-            .timeline { padding-left: 22px; }
+            .nav-menu { padding: 11px 6px; gap: 6px clamp(8px, 3vw, 18px); flex-wrap: wrap; }
+            .nav-item { padding: 7px 0; font-size: clamp(10px, 2.8vw, 12px); letter-spacing: .02em; }
+            .main-content { padding: 108px 16px 48px; }
+            [id] { scroll-margin-top: 86px; }
+            .hero-subtitle { font-size: 1rem; line-height: 1.55; }
+            .jump a { font-size: .88rem; }
+            .experience-section { margin-top: 26px; }
+            .section-title { margin-bottom: 20px; }
+            .timeline { padding-left: 19px; gap: 26px; }
             .timeline::before { left: 3px; }
-            .timeline-item { flex-direction: column; }
-            .timeline-item::before { left: -21px; width: 6px; height: 6px; top: 10px; }
-            .timeline-date { flex: none; margin: 0 0 8px; }
-            .timeline-content { width: 100%; padding: 18px; }
-            .content-grid, .personal-grid { grid-template-columns: minmax(0, 1fr); }
-            .nav-menu { padding: 14px 6px; gap: 8px 12px; }
-            .nav-item { padding: 4px 0; font-size: clamp(9px, 2.6vw, 12px); }
-            .main-content { margin-top: 72px; padding: 30px 16px; }
-            .hero-subtitle { font-size: 1rem; line-height: 1.6; }
-            .language-item { flex-wrap: wrap; gap: 8px; }
+            .timeline-item { grid-template-columns: minmax(0,1fr); gap: 10px; }
+            .timeline-item::before { left: -19px; width: 7px; height: 7px; top: 7px; }
+            .timeline-date { padding-top: 0; }
+            .timeline-content { padding: 17px; }
+            .timeline-title, .card-title { font-size: 1.14rem; }
+            .timeline-role { margin-bottom: 9px; }
+            .experience-text, .card-text, dd { font-size: .95rem; }
+            .project-depth summary { font-size: .9rem; }
+            .skills-section, .personal-section { margin-top: 44px; }
+            .content-grid, .personal-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
         }
-        @media (prefers-reduced-motion: reduce) {
-            .fade-in { animation: none; opacity: 1; transform: none; }
+        @media (prefers-reduced-motion: no-preference) {
+            .fade-in { animation: fadeInUp .42s ease both; }
+            @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } }
         }
-        .spec-code, .tech-stack { color: var(--neon-cyan); font-size: .86rem; line-height: 1.55; margin-bottom: 12px; }
-        .spec-code { font: 500 .77rem/1.6 monospace; text-transform: uppercase; letter-spacing: .08em; }
-        .content-card .card-title, .personal-card .card-title { font-size: 1.22rem; line-height: 1.35; margin-bottom: 10px; }
-        .card-text { color: #c3ceda; }
-        .personal-card { text-align: left; }
-        .content-grid,.personal-grid { gap: 18px; }
-        .jump { display:flex; flex-wrap:wrap; justify-content:center; gap:12px 24px; margin-top:24px; }
-        .jump a { color: var(--neon-cyan); text-underline-offset: 5px; }
-        [id] { scroll-margin-top: 100px; }
-        .sample { max-width: 1000px; margin: 0 auto 72px; padding: clamp(16px,3vw,34px); border: 1px solid #235364; border-radius: 16px; background: linear-gradient(135deg,#0b202a,#090e19); }
-        .sample h2 { font-size: clamp(1.3rem,3vw,1.8rem); margin-bottom:14px; }
-        .case-note {margin-top:16px; border-left:2px solid #2899a8; padding-left:15px;}
-        .case-note strong {display:block;color:#f5fbff;margin-bottom:5px}
-        .layers {list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:24px 0 0}
-        .layers li {border-top:1px solid #31515b; padding:16px 8px 0 0}
-        .sample p {font-size:1rem; line-height:1.6;color:#c3ceda}
-        .sample h3 {margin-bottom:8px;line-height:1.4;color:#eef8fc}
-        @media(max-width:720px) { .layers {grid-template-columns:1fr;} }
-        @media(max-width:420px) { .personal-card,.content-card {padding:20px;} }
+        @media (forced-colors: active) {
+            .hero-title { color: CanvasText; }
+            .project-depth summary::after { content: '+'; }
+            .project-depth[open] summary::after { content: '−'; }
+        }
     </style>
 </head>
 <body>
@@ -674,54 +339,61 @@
          ==================================================================== -->
 
     <main class="main-content">
-        <!-- Hero Section -->
         <section class="hero-section fade-in">
             <h1 class="hero-title">Patrick Eder</h1>
-            <p class="hero-subtitle">Stammdatenentwicklung · Produktkonfiguration · Fertigungsplanung</p>
-            <p class="profile-intro">Ich entwickle Konfigurationsmakros für drei Produktgruppen und eine Webanwendung zur Fertigungsplanung. Dafür übersetze ich technische Freigaben, Preisstaffeln und Excel-Formeln in prüfbare Regeln. Besonders wichtig ist mir, dass sich jede Stücklistenmenge bis zur ursprünglichen Auftragsposition zurückverfolgen lässt.</p>
-            <nav class="jump" aria-label="Abschnitte"><a href="#praxis">Projekte</a><a href="#beispiel">Berechnungsmodell</a><a href="#kenntnisse">Kompetenzen</a></nav>
+            <p class="hero-subtitle">Software für Produktkonfiguration und Fertigung</p>
+            <nav class="jump" aria-label="Abschnitte">
+                <a href="#praxis">Berufspraxis</a>
+                <a href="#kenntnisse">Kompetenzen</a>
+                <a href="#profil">Profil</a>
+            </nav>
         </section>
 
-        <!-- Professional Experience Section -->
         <section class="experience-section" id="praxis">
-            <h2 class="section-title fade-in">Berufserfahrung und Projekte</h2>
+            <h2 class="section-title fade-in">Berufserfahrung &amp; Projekte</h2>
             <div class="timeline">
                 <div class="timeline-item fade-in">
                     <div class="timeline-date">Seit Jänner 2026</div>
                     <div class="timeline-content">
                         <h3 class="timeline-title">Stammdatenentwickler für Produktkonfiguration</h3>
-                        <p class="timeline-role">moveIT ISS+ · Desktop und Web · abas ERP</p>
-                        <p class="experience-text">In moveIT ISS+ programmiere ich die Abhängigkeiten zwischen Eingabemasken, technischen Parametern, Preismatrizen und Produkttexten. Das Parametersystem, die Makrosprache und die Berechnungsverfahren habe ich mir eigenständig erarbeitet.</p>
-                        <p class="experience-text case-note"><strong>Ein typischer Konflikt</strong>Ein Modellwechsel kann eine zuvor gewählte Ausstattung zum Standard machen. Die Komponente bleibt in der Konfiguration, ihr separater Zuschlag muss entfallen. Ich prüfe deshalb die technische Zulässigkeit, den Positionstext und die Preisbildung getrennt.</p>
-                        <details>
-                            <summary>Variantenprüfung und abhängige Wertebereiche</summary>
-                            <p class="experience-text">Bei kombinierten Brand- und Schallschutzanforderungen muss eine Variante beide Freigaben erfüllen. Ich grenze den zulässigen Wertebereich zusätzlich über Material, Stärke, Maße und Beschlagskombination ein. Ändert sich einer dieser Parameter, prüfe ich auch bereits gespeicherte Werte. Ein ausgeblendetes Eingabefeld kann sonst weiterhin einen Wert an die nachgelagerte Berechnung liefern.</p>
-                        </details>
-                        <details>
-                            <summary>Preisfindung und Ausschluss doppelter Zuschläge</summary>
-                            <p class="experience-text">Für drei Produktgruppen übersetze ich Preislisten und Preisänderungen in Preismatrizen und Makros. Dieselbe Ausstattung kann bei einem Modell im Grundpreis enthalten sein und bei einem anderen extra kosten. Ich prüfe diese Fälle mit unterschiedlichen Varianten und teste die Preise direkt an den Grenzen der Maßbereiche.</p>
-                        </details>
-                        <details>
-                            <summary>Migration von Altpositionen und ERP-Abgleich</summary>
-                            <p class="experience-text">Gespeicherte Positionen können noch Parameter aus früheren Eingabemasken enthalten. Ich verfolge die Werte durch die Auswahlregeln und die Berechnung, korrigiere ihre Zuordnung und vergleiche das Ergebnis mit einer neu erfassten Position. Dabei prüfe ich auch die Produkttexte und die Datenübergabe an abas ERP.</p>
+                        <p class="timeline-role">Desktop &amp; Web · abas ERP</p>
+                        <p class="experience-text">Konfigurationsmakros für <strong>drei Produktgruppen</strong> verknüpfen technische Freigaben, Preisstaffeln und Auftragstexte. Ein Modellwechsel löst die erneute Prüfung aller abhängigen Optionen aus.</p>
+                        <details class="project-depth">
+                            <summary>Freigaben, Preise &amp; ERP</summary>
+                            <dl>
+                                <dt>Abhängige Eingabefelder</dt>
+                                <dd>Makros steuern Auswahl, Vorgabewerte und Sperren. Nach jeder Änderung müssen auch gespeicherte Werte in ausgeblendeten Feldern gültig bleiben.</dd>
+                                <dt>Brand- und Schallschutz</dt>
+                                <dd>Bei kombinierten Anforderungen gelten beide Freigaben gleichzeitig. Material, Stärke, Maße und Beschläge schränken die zulässigen Varianten weiter ein.</dd>
+                                <dt>Preismatrizen</dt>
+                                <dd>Wird ein Extra beim Modellwechsel zur Serienausstattung, entfällt nur der Zuschlag. Die Ausstattung bleibt im Auftrag. Tests direkt unter, auf und über jeder Maßgrenze prüfen, ob der richtige Preis greift.</dd>
+                                <dt>Bestehende Aufträge</dt>
+                                <dd>Die Migration ordnet alte Parameter den aktuellen Eingabefeldern zu. Preis, Produkttext und ERP-Daten müssen mit denen einer neu erfassten Position übereinstimmen.</dd>
+                            </dl>
                         </details>
                     </div>
                 </div>
 
-                <div class="timeline-item fade-in">
+                <div class="timeline-item fade-in" id="beispiel">
                     <div class="timeline-date">Seit August 2026</div>
                     <div class="timeline-content">
                         <h3 class="timeline-title">Webanwendung für die Fertigungsplanung</h3>
-                        <p class="timeline-role">Berufliches Projekt · NCAD-Anbindung in Entwicklung</p>
-                        <p class="experience-text">Ich habe die Berechnungen aus vier Excel-Modellreihen in eigenständige TypeScript-Module übertragen. Die React-Oberfläche erfasst Positionen und Fertigungsregeln. Der Rechenkern erzeugt daraus die Listen für Zuschnitt, Massivholz und Furniere.</p>
-                        <p class="experience-text case-note"><strong>Warum die Reihenfolge zählt</strong>Ein Rohzuschnitt kann mehrere Bauteile liefern. Deshalb berechne ich den Bedarf zuerst pro Position und fasse erst danach kompatible Ergebniszeilen zusammen. Werden die Eingabemengen vorab addiert, kann trotz korrekter Stückzahl Material fehlen.</p>
-                        <details>
-                            <summary>Modellvererbung und Wechsel der Zuschnittvariante</summary>
-                            <p class="experience-text">Die gewählte Zuschnittvariante gilt modellbezogen. Bei einem Wechsel prüfe ich alle betroffenen Positionen, einschließlich der letzten Position eines gemischten Auftrags. Maßgeblich ist, ob der Rohzuschnitt für die benötigten Bauteile und die vorgesehene Reserve ausreicht. Andere Modellreihen behalten ihre eigenen Einstellungen.</p>
-                        </details>
-                        <details>
-                            <summary>NCAD und Access · Positionszuordnung in Entwicklung</summary>
-                            <p class="experience-text">Ein Datensatz pro Auftragsposition reicht für Maße und Kennzeichen. Glas, Beschläge und weitere Bauteile bilden dagegen Listen variabler Länge. Beim Import über Access müssen diese Zeilen derselben Position zugeordnet bleiben. Ändert sich die Konstruktion, dürfen entfallene Bauteile nicht im alten Stand zurückbleiben. Ich vergleiche deshalb für dieselbe Position CAD-Export, importierte Werte und manuell berechnete Stückliste.</p>
+                        <p class="timeline-role">React · TypeScript · Python</p>
+                        <p class="experience-text">Ein Rechenkern für <strong>vier Modellreihen</strong>. Die TypeScript-Module bilden die bisherigen Excel-Formeln ab. Auch in gemischten Aufträgen lässt sich der Materialbedarf für Zuschnitt, Massivholz und Furniere bis zur einzelnen Position zurückverfolgen.</p>
+                        <details class="project-depth">
+                            <summary>Rechenmodule, Stücklisten &amp; Tests</summary>
+                            <dl>
+                                <dt>Vier Rechenmodule</dt>
+                                <dd>Die React-Oberfläche erfasst Modell, Maße, Material und Menge. Der Rechenkern wählt für jede Position das passende Modul. Alle vier Module liefern einheitlich typisierte Ergebnisse aus unterschiedlichen Formeln und Standardwerten.</dd>
+                                <dt>Modellabhängige Zuschnittvarianten</dt>
+                                <dd>Eine neue Zuschnittvariante betrifft alle Positionen desselben Modells. Die Regeln der übrigen Modelle bleiben erhalten. Die Prüfung umfasst auch die Materialreserve.</dd>
+                                <dt>Stücklisten für Bildschirm, Druck und PDF</dt>
+                                <dd>Jede Position wird einzeln berechnet. Bauteile lassen sich erst dann zusammenfassen, wenn Fertigungsstufe, Material, Querschnitt und Oberfläche übereinstimmen. Alle Ausgaben nutzen dieselben Daten.</dd>
+                                <dt>NCAD und Access · in Entwicklung</dt>
+                                <dd>Jede Auftragsposition hat feste Maßangaben, aber unterschiedlich viele Glas- und Beschlagteile. Nach Konstruktionsänderungen zeigt der Abgleich von CAD-Export, Access-Import und Stückliste, ob Teile fehlen, doppelt vorkommen oder der falschen Position zugeordnet sind.</dd>
+                                <dt>Regressionstests mit Python und Node.js</dt>
+                                <dd>Python liest Referenzwerte aus den Excel-Dateien. Automatisierte Tests vergleichen damit die Stücklisten, auch nach dem Speichern und erneuten Laden als JSON. Ein Grenzfall enthält den einzigen Fehler in Position 30 von 30.</dd>
+                            </dl>
                         </details>
                     </div>
                 </div>
@@ -731,166 +403,123 @@
                     <div class="timeline-content">
                         <h3 class="timeline-title">AURORA · Automatisierte Wirkungsmessung</h3>
                         <p class="timeline-role">Diplomarbeit für PATHfindr gGmbH, Wien</p>
-                        <p class="experience-text">Für die Bildungs- und Berufsberatung haben wir Beratungsinteraktionen aus Discord und Instagram in einer gemeinsamen Auswertung zusammengeführt. Ich leitete das Projekt, entwickelte den Bot in Python und übernahm das Design.</p>
-                        <details>
-                            <summary>Session-Tracking und plattformübergreifende Auswertung</summary>
-                            <p class="experience-text">Mit einem mehrstufigen Session-Tracking ordnete ich zusammengehörige Interaktionen einem Beratungsgespräch zu. Für die Erfassung nutzten wir unter anderem die Discord API und Selenium. Die Daten beider Plattformen wurden einheitlich strukturiert, kategorisiert und über die Google Sheets API für Berichte und Visualisierungen bereitgestellt. Für die Autorisierung kam OAuth 2.0 zum Einsatz.</p>
+                        <p class="experience-text"><strong>Projektleitung, Bot-Entwicklung in Python und Design</strong> im Zweierteam. AURORA führt Beratungsdaten aus Discord und Instagram in einer gemeinsamen Auswertung zusammen.</p>
+                        <details class="project-depth">
+                            <summary>Session-Tracking &amp; Auswertung</summary>
+                            <dl>
+                                <dt>Gesprächsverläufe erkennen</dt>
+                                <dd>Mehrstufiges Session-Tracking verbindet zeitlich verteilte Interaktionen zu einem Beratungsgespräch. So zählt die Auswertung Gespräche statt einzelner Nachrichten.</dd>
+                                <dt>Zwei Plattformen, ein Datenmodell</dt>
+                                <dd>Discord API und Selenium liefern Daten in unterschiedlichen Formaten. Nach einheitlicher Strukturierung und Kategorisierung überträgt die Google Sheets API die Ergebnisse für Berichte und Visualisierungen. Die Autorisierung erfolgt über OAuth 2.0.</dd>
+                                <dt>Projektleitung und Gestaltung</dt>
+                                <dd>Abstimmung der Anforderungen mit PATHfindr, technische Umsetzung des Bots, Logo-Design und animierte Erklärvideos für die Schulung.</dd>
+                            </dl>
                         </details>
                         <a class="project-link" href="play/projekte/aurora.html">Zum AURORA-Projekt →</a>
                     </div>
                 </div>
 
-                <div class="timeline-item fade-in fade-in-delay-2">
-                    <div class="timeline-date">07/2023 - 08/2023</div>
+                <div class="timeline-item fade-in">
+                    <div class="timeline-date">07/2023 – 08/2023</div>
                     <div class="timeline-content">
-                        <h3 class="timeline-title">🔌 Ploier + Hörmann, Traun</h3>
+                        <h3 class="timeline-title">Ploier + Hörmann, Traun</h3>
                         <p class="timeline-role">Praktikum in der Netzwerktechnik</p>
-                        <ul class="timeline-details">
-                            <li>Glasfaseranschlüsse und Netzwerk-Installation</li>
-                            <li>Datenerfassung und EDV-Routinearbeiten</li>
-                            <li>Dokumentenmanagement und technische Unterstützung</li>
-                        </ul>
+                        <p class="experience-text">Glasfaseranschlüsse, Netzwerkinstallation, Datenerfassung und technische Unterstützung.</p>
                     </div>
                 </div>
 
-                <div class="timeline-item fade-in fade-in-delay-1">
-                    <div class="timeline-date">07/2020 - 08/2020</div>
+                <div class="timeline-item fade-in">
+                    <div class="timeline-date">07/2020 – 08/2020</div>
                     <div class="timeline-content">
-                        <h3 class="timeline-title">🏢 WAG Wohnungsanlagen, Linz</h3>
+                        <h3 class="timeline-title">WAG Wohnungsanlagen, Linz</h3>
                         <p class="timeline-role">Praktikum in der Hausverwaltung</p>
-                        <ul class="timeline-details">
-                            <li>Kundendatenmanagement im Hausverwaltungsprogramm</li>
-                            <li>Arbeit mit .Net-Framework und Domizil+ Software</li>
-                            <li>Kundenkontakt und professionelle Kundenbetreuung</li>
-                        </ul>
+                        <p class="experience-text">Kundenbetreuung und Stammdatenpflege mit Domizil+. Arbeit mit dem .NET Framework.</p>
                     </div>
                 </div>
             </div>
         </section>
-        <section id="beispiel" class="sample" aria-labelledby="sample-title">
-    <div class="spec-code">Systemaufbau / Fertigungsplanung</div>
-    <h2 id="sample-title">Vom Auftragsmodell zur Stückliste</h2>
-    <ol class="layers">
-        <li><div class="spec-code">01 / React / TSX · JSON</div><h3>Auftragsmodell</h3><p>Die Eingabe enthält Positionen mit Modell, Material, Maßen und Menge. Beim Import ergänze ich fehlende Felder älterer Datenstände. Modellbezogene Einstellungen und gespeicherte Regelwerte bleiben Teil des Auftrags.</p></li>
-        <li><div class="spec-code">02 / TypeScript · vier Modellmodule</div><h3>Berechnung je Position</h3><p>Eine gemeinsame Berechnungsfunktion wählt für jede Position das passende Modellmodul. Die Module verwenden eigene Formeln und Standardwerte, liefern aber einheitlich typisierte Ergebniszeilen. So lassen sich verschiedene Modelle im selben Auftrag verarbeiten.</p></li>
-        <li><div class="spec-code">03 / Gruppierung · Mengensummen</div><h3>Stücklistenbildung</h3><p>Erst nach der Bauteilberechnung prüfe ich, welche Zeilen derselben Fertigungsstufe zusammenpassen. Gleiche Länge allein genügt nicht. Material, Querschnitt und Oberfläche müssen ebenfalls übereinstimmen. Bildschirm und Druck greifen auf dieselben gruppierten Daten zu.</p></li>
-        <li><div class="spec-code">04 / Python · Excel-Referenzen · Node.js</div><h3>Reproduzierbarkeit</h3><p>Mit Python gewinne ich Vergleichswerte aus den ursprünglichen Arbeitsmappen. Automatisierte Tests prüfen die TypeScript-Ergebnisse gegen diese Referenzen. Bei einem JSON-Rundlauf lade ich die ursprünglichen Positionen und Regeln erneut und vergleiche die daraus neu berechneten Listen.</p></li>
-    </ol>
-</section>
-        <!-- Skills Section -->
-<section class="skills-section" id="kenntnisse">
-    <h2 class="section-title fade-in">Kenntnisse &amp; Erfahrungen</h2>
-    <div class="content-grid">
-        <article class="content-card fade-in">
-            <div class="spec-code">01 / Produktion</div>
-            <h3 class="card-title">Produktkonfiguration</h3>
-            <p class="tech-stack">moveIT ISS+ · Makros · Variantenlogik</p>
-            <p class="card-text">Ich übersetze technische Freigaben in voneinander abhängige Parameter. Meine Makros steuern die Wertebereiche, Vorbelegungen und Sperren der Eingabemasken. Ändert sich eine Option, prüfe ich auch die davon abhängigen, bereits belegten Felder.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">02 / Produktion</div>
-            <h3 class="card-title">Fertigungsplanung</h3>
-            <p class="tech-stack">NCAD · Access · Stücklisten</p>
-            <p class="card-text">Ich übertrage Excel-Berechnungen in eine Webanwendung und leite aus Varianten und Abmessungen die Materialmengen ab. Für die NCAD-Anbindung arbeite ich daran, Einzelwerte und dynamische Bauteillisten positionsgenau zusammenzuführen.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">03 / Produktion</div>
-            <h3 class="card-title">ERP und Datenmodellierung</h3>
-            <p class="tech-stack">abas ERP · SQL · Drizzle ORM</p>
-            <p class="card-text">Im Beruf prüfe ich die Übergabe konfigurierter Auftragspositionen an abas ERP. In meinem eigenen ERP-Projekt modelliere ich Beziehungen zwischen Artikeln, Kunden, Angeboten und Aufträgen. Dabei trenne ich wiederverwendbare Stammdaten von den Angaben der einzelnen Position.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">04 / Entwicklung</div>
-            <h3 class="card-title">Preiskalkulation</h3>
-            <p class="tech-stack">Preismatrizen · Kostenrechnung</p>
-            <p class="card-text">Für drei Produktgruppen bilde ich Grundpreise, Maßstaffeln und Zuschläge in Berechnungsregeln ab. An den Staffelgrenzen teste ich die Werte direkt unter, auf und über der Grenze. So erkenne ich Lücken und Überschneidungen in der Preiszuordnung.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">05 / Entwicklung</div>
-            <h3 class="card-title">Testautomatisierung</h3>
-            <p class="tech-stack">Regressionstests · JSON · Node.js</p>
-            <p class="card-text">In der Fertigungsplanung teste ich Aufträge mit gemischten Modellen, Materialien und Stückzahlen. Nach Export und erneutem Import vergleiche ich die Positionsdaten. Ein weiterer Test prüft, ob ein Fehler in der letzten von 30 Positionen erkannt wird.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">06 / Entwicklung</div>
-            <h3 class="card-title">API-Integration</h3>
-            <p class="tech-stack">Python · Discord API · Google Sheets API</p>
-            <p class="card-text">Für AURORA habe ich zusammengehörige Interaktionen über mehrere Schritte einem Beratungsgespräch zugeordnet. Im Projekt verbanden wir die Erfassung über Discord und Instagram mit der Auswertung in Google Sheets. Dabei kamen auch Selenium und OAuth 2.0 zum Einsatz.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">07 / Systeme</div>
-            <h3 class="card-title">Web- und App-Entwicklung</h3>
-            <p class="tech-stack">TypeScript · React · Next.js · C#/.NET</p>
-            <p class="card-text">Für mein ERP-Projekt arbeite ich mit React, TypeScript und Drizzle ORM. In der Fertigungsplanung entwickle ich Eingabemasken und Listenansichten, die dieselben berechneten Positionen für Bildschirm, Druck und PDF nutzen. Weitere Erfahrung habe ich mit XAML, HTML, CSS und JavaScript.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">08 / Systeme</div>
-            <h3 class="card-title">Netzwerke und Systeme</h3>
-            <p class="tech-stack">Windows · Linux · Wireshark</p>
-            <p class="card-text">Aus der Praxis kenne ich Glasfaseranschlüsse und die Installation von Netzwerken. Mit Linux Essentials von Cisco habe ich meine Grundlagen in Linux und Shell-Scripting vertieft. Bei Netzwerkfragen untersuche ich mit Wireshark, wie Geräte Daten austauschen.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">09 / Systeme</div>
-            <h3 class="card-title">IT-Sicherheit und Netzwerkanalyse</h3>
-            <p class="tech-stack">Netzwerksicherheit · Webanwendungen</p>
-            <p class="card-text">Ich habe Erfahrung mit Wireshark und Greenbone sowie Grundlagenkenntnisse in OSSTMM und Websicherheit. Besonders interessieren mich das Zusammenspiel von IPv4 und IPv6 mit Firewallregeln sowie die Rolle von Zertifikaten bei der Anmeldung im Netzwerk.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">10 / Praxis</div>
-            <h3 class="card-title">Wirtschaft und Prozesse</h3>
-            <p class="tech-stack">HAK Rohrbach · Digital Business · 2025</p>
-            <p class="card-text">Mein Schwerpunkt war Technik und E-Business. Aus Rechnungswesen, Kostenrechnung, Personalverrechnung und Wirtschaftsrecht bringe ich das Verständnis für die kaufmännischen Abläufe mit, die ich heute in Software abbilde.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">11 / Praxis</div>
-            <h3 class="card-title">Technische Projektleitung</h3>
-            <p class="tech-stack">AURORA · Scrum · Kanban</p>
-            <p class="card-text">Bei AURORA habe ich die Projektleitung, die Bot-Entwicklung und das Design übernommen. Gemeinsam mit meiner Projektpartnerin übersetzte ich die Anforderungen von PATHfindr an die Wirkungsmessung in eine plattformübergreifende Auswertung.</p>
-        </article>
-        <article class="content-card fade-in">
-            <div class="spec-code">12 / Praxis</div>
-            <h3 class="card-title">3D und digitale Medien</h3>
-            <p class="tech-stack">Three.js · Blender · Unity · Adobe</p>
-            <p class="card-text">Ich arbeite mit 3D-Modellen und interaktiven Webansichten. Für die visuelle Gestaltung verbinde ich Logo- und Icon-Design mit Bildbearbeitung in Photoshop und Videoschnitt in Premiere Pro.</p>
-        </article>
-    </div>
-</section>
-<section class="personal-section">
-    <h2 class="section-title fade-in">Arbeitsweise, Sprachen und Interessen</h2>
-    <div class="personal-grid">
-        <article class="personal-card fade-in"><h3 class="card-title">Wie ich mich einarbeite</h3>
-            <p class="card-text">In moveIT ISS+ habe ich mir die Makrosprache und die technischen Berechnungen ohne fachspezifische Schulung angeeignet. Ich nehme eine konkrete Position, ändere jeweils einen Parameter und verfolge, welche Werte sich dadurch verändern.</p>
-        </article>
-        <article class="personal-card fade-in"><h3 class="card-title">Wie ich mit KI arbeite</h3>
-            <p class="card-text">Ich nutze KI, um Lösungswege zu vergleichen und Testfälle zu finden. Bevor ich eine Änderung übernehme, möchte ich den Rechenweg selbst erklären können. Dazu prüfe ich Zwischenergebnisse und spiele auch Sonderfälle durch.</p>
-        </article>
-        <article class="personal-card fade-in"><h3 class="card-title">Wie ich Fehler bespreche</h3>
-            <p class="card-text">Bei Abweichungen halte ich Eingaben, erwartetes Ergebnis und tatsächliche Ausgabe fest. So kann ich mit der Fertigung die fachliche Regel klären und anschließend mit denselben Daten prüfen, ob die Korrektur greift.</p>
-        </article>
-        <article class="personal-card fade-in"><h3 class="card-title">Sprachen</h3>
-            <p class="card-text">Deutsch ist meine Muttersprache. Englisch spreche ich fließend, auch im wirtschaftlichen Kontext.</p>
-        </article>
-        <article class="personal-card fade-in"><h3 class="card-title">Zusatzqualifikationen</h3>
-            <p class="card-text">Führerschein der Klasse B und Erste-Hilfe-Kurs.</p>
-        </article>
-        <article class="personal-card fade-in"><h3 class="card-title">Abseits der Arbeit</h3>
-            <p class="card-text">Auf Reisen entdecke ich gerne andere Kulturen. Außerdem beschäftige ich mich mit Fotografie, Bildbearbeitung, 3D-Design und Gaming.</p>
-        </article>
-    </div>
-</section>
-    </main>
 
-    <script>
-        // Add glitch effect on hover for hero title
-        const heroTitle = document.querySelector('.hero-title');
-        if (heroTitle) {
-            heroTitle.addEventListener('mouseenter', () => {
-                heroTitle.style.textShadow = '2px 0 0 #00f0ff, -2px 0 0 #ff0040';
-                setTimeout(() => {
-                    heroTitle.style.textShadow = 'none';
-                }, 200);
-            });
-        }
-    </script>
+        <section class="skills-section" id="kenntnisse">
+            <h2 class="section-title fade-in">Kompetenzen</h2>
+            <div class="content-grid">
+                <article class="content-card fade-in">
+                    <h3 class="card-title">Software &amp; Daten</h3>
+                    <dl>
+                        <dt>Web und Desktop</dt>
+                        <dd>TypeScript, React, Next.js, JavaScript, HTML und CSS. Desktopentwicklung mit C#, XAML und .NET.</dd>
+                        <dt>Datenmodellierung</dt>
+                        <dd>SQL und Drizzle ORM. Eigenes ERP-Projekt für Artikel, Kunden, Angebote und Aufträge mit getrennten Stamm- und Positionsdaten.</dd>
+                        <dt>Automatisierung</dt>
+                        <dd>Python, Node.js, Selenium, Discord API, Google Sheets API, OAuth 2.0 und JSON.</dd>
+                    </dl>
+                </article>
+                <article class="content-card fade-in">
+                    <h3 class="card-title">Industrie &amp; Fertigung</h3>
+                    <dl>
+                        <dt>Produktkonfiguration</dt>
+                        <dd>Makroprogrammierung, Variantenregeln, technische Freigaben, Vorbelegungen und Sperren.</dd>
+                        <dt>Kalkulation und ERP</dt>
+                        <dd>Preismatrizen, Maßstaffeln, Zuschläge, Migration bestehender Aufträge und Datenübergabe an abas ERP.</dd>
+                        <dt>Fertigungsplanung</dt>
+                        <dd>Stücklisten, Materialbedarf, Excel-Referenzmodelle und automatisierte Regressionstests. NCAD-Anbindung über Access in Entwicklung.</dd>
+                    </dl>
+                </article>
+                <article class="content-card fade-in">
+                    <h3 class="card-title">Netzwerke &amp; Sicherheit</h3>
+                    <dl>
+                        <dt>Systeme und Infrastruktur</dt>
+                        <dd>Windows, Linux, Shell-Scripting, Glasfaser und Netzwerkinstallation. Linux Essentials von Cisco.</dd>
+                        <dt>Netzwerkanalyse</dt>
+                        <dd>Analyse des Datenverkehrs mit Wireshark. Schwerpunkte sind Firewallregeln für IPv4 und IPv6 sowie Zertifikate für die Netzwerkanmeldung.</dd>
+                        <dt>IT-Sicherheit</dt>
+                        <dd>Erfahrung mit Greenbone und Grundlagen in OSSTMM, Schwachstellenanalyse und Websicherheit.</dd>
+                    </dl>
+                </article>
+                <article class="content-card fade-in">
+                    <h3 class="card-title">3D &amp; digitale Medien</h3>
+                    <dl>
+                        <dt>Echtzeitgrafik</dt>
+                        <dd>Interaktive 3D-Szenen mit Three.js, WebGL und GLSL-Shadern. Modellierung und Szenenaufbau mit Blender und Unity.</dd>
+                        <dt>Browseranwendungen</dt>
+                        <dd>3D-Türkonfigurator mit Preis- und Kompatibilitätsprüfung. Weltraumspiel mit Flugphysik, Kollisionserkennung, Canvas und Web Audio.</dd>
+                        <dt>Medienproduktion</dt>
+                        <dd>Logos, Icons, Fotografie, Bildbearbeitung und Videoschnitt mit Photoshop, Lightroom Classic und Premiere Pro.</dd>
+                    </dl>
+                    <div class="demos">
+                        <a class="project-link" href="play/projekte/konfigurator.html">Türkonfigurator →</a>
+                        <a class="project-link" href="play/01_index.html">Space Adventure →</a>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="personal-section" id="profil">
+            <h2 class="section-title fade-in">Profil</h2>
+            <div class="personal-grid">
+                <article class="personal-card fade-in">
+                    <h3 class="card-title">Wirtschaft &amp; Ausbildung</h3>
+                    <p class="tech-stack">HAK Rohrbach · Digital Business · 2025</p>
+                    <p class="card-text">Rechnungswesen, Jahresabschluss, Kostenrechnung, Deckungsbeitrag und Break-even-Analyse. Österreichische Personalverrechnung, Wirtschaftsrecht und E-Business.</p>
+                </article>
+                <article class="personal-card fade-in">
+                    <h3 class="card-title">Projektarbeit</h3>
+                    <p class="tech-stack">Technische Projektleitung · Scrum · Kanban</p>
+                    <p class="card-text">Makroprogrammierung und Berechnungsverfahren im Selbststudium erarbeitet. Bei Abweichungen dient derselbe Auftrag zur Fehlersuche, zur Abstimmung mit der Fertigung und zum Test der Korrektur.</p>
+                    <p class="card-text">KI unterstützt den Vergleich von Lösungswegen. Referenzwerte und Grenzfälle sichern die Berechnungen ab.</p>
+                </article>
+                <article class="personal-card fade-in">
+                    <h3 class="card-title">Persönliches</h3>
+                    <dl>
+                        <dt>Sprachen</dt>
+                        <dd>Deutsch als Muttersprache, fließendes Englisch auch im beruflichen Kontext.</dd>
+                        <dt>Qualifikationen</dt>
+                        <dd>Führerschein Klasse B und Erste-Hilfe-Kurs.</dd>
+                        <dt>Interessen</dt>
+                        <dd>Reisen, Fotografie, 3D-Design und Gaming.</dd>
+                    </dl>
+                </article>
+            </div>
+        </section>
+    </main>
 </body>
 </html>
